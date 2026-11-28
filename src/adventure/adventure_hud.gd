@@ -19,6 +19,8 @@ var button_bar: ButtonBar
 var hero_panel: HeroPanel
 var turn_transition_panel: TurnTransitionPanel
 var resource_collect_panel: ResourceCollectPanel
+var _frame: TextureRect
+var _frame_sections: Array[TextureRect] = []
 
 signal button_action(name: String)
 signal pan_requested(world_pos: Vector2)
@@ -72,10 +74,23 @@ func setup(map: MapData, player: PlayerState, heroes_nodes_fn: Callable, hero: H
 
 	# frame overlay LAST so the wood border sits above the map; its black cutouts are
 	# keyed to transparent so the map (left) and widgets (right) show through.
-	var frame := TextureRect.new()
-	frame.texture = _build_frame_texture()
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(frame)
+	_frame = TextureRect.new()
+	_frame.texture = _build_frame_texture()
+	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_frame)
+	if _frame.texture != null:
+		for region in [Rect2(0, 0, 32, 480), Rect2(32, 0, 432, 480), Rect2(464, 0, 176, 480)]:
+			var atlas := AtlasTexture.new()
+			atlas.atlas = _frame.texture
+			atlas.region = region
+			atlas.filter_clip = true
+			var section := TextureRect.new()
+			section.texture = atlas
+			section.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			section.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			section.hide()
+			_frame_sections.append(section)
+			add_child(section)
 
 	# roster portraits drawn AFTER the frame: the bord.png shelf art in this band is
 	# opaque wood (not black), so it isn't punched transparent — portraits must sit on top.
@@ -105,6 +120,21 @@ func _build_frame_texture() -> Texture2D:
 	if _frame_texture == null:
 		_frame_texture = UiKit.load_texture(HUD_FRAME)
 	return _frame_texture
+
+func set_map_extension(extra: float) -> void:
+	if offset.x == extra:
+		return
+	offset.x = extra
+	_frame.visible = extra == 0
+	for section in _frame_sections:
+		var region := (section.texture as AtlasTexture).region
+		section.visible = extra > 0
+		section.position = region.position
+		section.size = region.size
+		if region.position.x < 464:
+			section.position.x -= extra
+			if region.position.x == 32:
+				section.size.x += extra
 
 func dismiss_resource_popup() -> void:
 	if resource_collect_panel != null and resource_collect_panel.visible:

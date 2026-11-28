@@ -9,6 +9,7 @@ const TOWN_DAILY_INCOME := 250
 const POINTER := SoftwareCursor.POINTER
 const DEFAULT_SETTINGS_PATH := GameSettings.DEFAULT_SETTINGS_PATH
 const MovementSpeed = GameSettings.MovementSpeed
+const PORTABLE_DATA := "user://OpenHeroes1-data.pck"
 
 # --- Subcomponents ---
 var settings: GameSettings = null
@@ -192,14 +193,31 @@ func _init() -> void:
 
 func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
-		DisplayServer.window_set_title(ProjectSettings.get_setting("application/config/name", "HOMM1 Godot"))
+		DisplayServer.window_set_title(ProjectSettings.get_setting("application/config/name", "HoMM1"))
 	load_settings()
-	if cursor.get_parent() == null:
-		add_child(cursor)
-	cursor.setup()
-	cursor.set_default_cursor()
+	add_child(cursor)
 	if music.get_parent() == null:
 		add_child(music)
+	if OS.has_feature("portable_data"):
+		var pack := PORTABLE_DATA
+		if OS.has_feature("pc"):
+			var folder := OS.get_executable_path().get_base_dir()
+			if OS.has_feature("macos"):
+				folder = folder.get_base_dir().get_base_dir().get_base_dir()
+			var bundled := folder.path_join(PORTABLE_DATA.get_file())
+			if FileAccess.file_exists(bundled):
+				pack = bundled
+			for arg in OS.get_cmdline_user_args():
+				if arg.begins_with("--data-pack="):
+					pack = arg.trim_prefix("--data-pack=")
+		if FileAccess.file_exists(pack):
+			ProjectSettings.load_resource_pack(pack, false)
+	if ResourceLoader.exists(POINTER):
+		setup_game_art()
+
+func setup_game_art() -> void:
+	cursor.setup()
+	cursor.set_default_cursor()
 	var font := Homm1Font.load_font("res://assets/art/font/")
 	if font != null:
 		var theme := Theme.new()

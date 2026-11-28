@@ -30,12 +30,14 @@ const DOUBLE_TAP_TIMEOUT_SEC: float = 0.35
 ## the outer ring of the visible map, so without this a tap there would scroll
 ## the map instead of picking the object up.
 const PAN_HOLD_DURATION: float = 0.25
+const TOUCH_PRESENTATION := &"touch_presentation"
 
 var enabled: bool = false
 var long_press_duration: float = LONG_PRESS_DURATION
 var drag_threshold: float = DRAG_THRESHOLD
 var double_tap_timeout: float = DOUBLE_TAP_TIMEOUT_SEC
 var pan_hold_duration: float = PAN_HOLD_DURATION
+var drag_map: Callable
 
 # Active primary touch state
 var _active: bool = false
@@ -47,6 +49,7 @@ var _current_pos: Vector2 = Vector2.ZERO
 var _down_msec: int = 0
 var _long_press_triggered: bool = false
 var _drag_started: bool = false
+var _map_dragging: bool = false
 # True once the held finger has taken the map over as a pan; the drag is then
 # dropped.
 var _panning: bool = false
@@ -72,7 +75,7 @@ func _ready() -> void:
 
 ## Returns true if running on a mobile / touch platform (iOS, Android).
 static func is_touch_device() -> bool:
-	if OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("mobile"):
+	if OS.has_feature("android") or OS.has_feature("ios") or OS.has_feature("mobile") or OS.has_feature("web"):
 		return true
 	for arg in OS.get_cmdline_user_args() + OS.get_cmdline_args():
 		if arg == "--touch":
@@ -103,7 +106,7 @@ func pointer_position(vp: Viewport) -> Vector2:
 ## the map may scroll under it. A real mouse, or no finger, returns false.
 func is_edge_hold_active() -> bool:
 	return enabled and _has_pointer and _active \
-			and not _long_press_triggered and not _drag_started
+			and not _long_press_triggered and not _drag_started and not _map_dragging
 
 ## True when a touch (not a real mouse) owns the pointer.
 func owns_pointer() -> bool:
@@ -138,9 +141,21 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and event.device != InputEvent.DEVICE_ID_EMULATION:
 		_has_pointer = false
 	if event is InputEventScreenTouch:
-		_handle_screen_touch(event as InputEventScreenTouch)
+		var touch := event as InputEventScreenTouch
+		var viewport := get_viewport()
+		if viewport.has_meta(TOUCH_PRESENTATION):
+			var mapping: Transform2D = viewport.get_meta(TOUCH_PRESENTATION)
+			touch = touch.xformed_by(mapping) as InputEventScreenTouch
+			if touch.pressed and not touch.canceled and not viewport.get_visible_rect().has_point(touch.position):
+				viewport.set_input_as_handled()
+				return
+		_handle_screen_touch(touch)
 	elif event is InputEventScreenDrag:
-		_handle_screen_drag(event as InputEventScreenDrag)
+		var drag := event as InputEventScreenDrag
+		var viewport := get_viewport()
+		if viewport.has_meta(TOUCH_PRESENTATION):
+			drag = drag.xformed_by(viewport.get_meta(TOUCH_PRESENTATION)) as InputEventScreenDrag
+		_handle_screen_drag(drag)
 
 func _process(_delta: float) -> void:
 	tick(0.0)
@@ -166,7 +181,8 @@ func _handle_screen_touch(touch: InputEventScreenTouch) -> void:
 		return
 
 	if touch.pressed:
-		if not _active and touch.index == 0:
+		# Browsers assign touch identifiers that may be nonzero even for one finger.
+		if not _active:
 			_active = true
 			_touch_index = touch.index
 			_start_pos = touch.position
@@ -208,10 +224,18 @@ func _handle_screen_touch(touch: InputEventScreenTouch) -> void:
 
 func _handle_screen_drag(drag: InputEventScreenDrag) -> void:
 	if _active and drag.index == _touch_index:
+		var previous := _current_pos
 		_current_pos = drag.position
 		_set_pointer(drag.position)
 		if _long_press_triggered:
 			_send_mouse_motion(_current_pos, drag.relative, MOUSE_BUTTON_MASK_RIGHT)
+		elif _map_dragging:
+			if drag_map.is_valid():
+				drag_map.call(_start_pos, _current_pos - previous)
+		elif not _drag_started and _current_pos.distance_to(_start_pos) > drag_threshold \
+				and drag_map.is_valid() and drag_map.call(_start_pos, _current_pos - _start_pos):
+			_map_dragging = true
+			_tap_vetoed = true
 		elif _panning:
 			# A pan that slid off its spot is no tap on the spot it ends on.
 			if _current_pos.distance_to(_start_pos) > drag_threshold:
@@ -248,6 +272,7 @@ func _reset_touch() -> void:
 	_down_msec = 0
 	_long_press_triggered = false
 	_drag_started = false
+	_map_dragging = false
 	_panning = false
 	_tap_vetoed = false
 

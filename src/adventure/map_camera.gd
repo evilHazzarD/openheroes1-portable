@@ -4,9 +4,19 @@ extends Camera2D
 ## Map camera clamped so the view never shows past map edges.
 
 const PAN_SPEED := 400.0   # px/sec
+const ADVENTURE_VIEW := Vector2(448, 448)
+const ADVENTURE_OFFSET := Vector2(80, 0)
 
 var _map_px: Vector2 = Vector2.ZERO
 var view_override: Vector2 = Vector2.ZERO   # when set, used for clamping instead of window
+
+## The viewport grows horizontally while the sidebar keeps its original width.
+func update_adventure_width() -> void:
+	var view := ADVENTURE_VIEW + Vector2(maxf(0.0, get_viewport_rect().size.x - 640.0), 0)
+	if view_override == view:
+		return
+	view_override = view
+	center_on(position)
 
 func setup(map: MapData) -> void:
 	_map_px = map.pixel_size()

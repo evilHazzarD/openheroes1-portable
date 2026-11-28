@@ -21,6 +21,8 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	add_child(SharpScaler.new())
+	if OS.has_feature("web"):
+		return
 	# Screenshot runs read the 640x480 frame, not the window; leave it alone.
 	var size := Vector2i.ZERO
 	if not (OS.has_feature("mobile") or DevFlags.shot_mode()) \
@@ -51,6 +53,8 @@ static func fit_scale(available: Vector2i) -> int:
 	return maxi(1, mini(available.x / BASE.x, available.y / BASE.y))
 
 func _input(event: InputEvent) -> void:
+	if OS.has_feature("web"):
+		return
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return

@@ -39,6 +39,15 @@ signal cheat_reveal_map_requested
 ## (right panel, buttons, border) are never treated as move commands.
 const MAP_VIEW_RECT := Rect2(16, 16, 448, 448)
 
+func _map_extension() -> float:
+	return maxf(0.0, get_viewport().get_visible_rect().size.x - 640.0)
+
+func _map_view_rect() -> Rect2:
+	return Rect2(MAP_VIEW_RECT.position, MAP_VIEW_RECT.size + Vector2(_map_extension(), 0))
+
+func can_drag_map(start: Vector2) -> bool:
+	return not _edge_blocked_fn.call() and _map_view_rect().has_point(start)
+
 ## Adventure cursors (advmice.icn): 0 pointer, 1 sunclock, 2 helmet, 3 castle,
 ## 4 move, 5 attack, 6 boat, 7 anchor, 8 meet, 9 interact, 28-31 red boat.
 const ADVMICE := "res://assets/art/advmice/%04d.png"
@@ -425,7 +434,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if mb.pressed:
 			if _edge_blocked_fn.is_valid() and _edge_blocked_fn.call():
 				return
-			if MAP_VIEW_RECT.has_point(mb.position):
+			if _map_view_rect().has_point(mb.position):
 				_inspecting = true
 				inspect_requested.emit(mb.position, _global_mouse_position())
 		else:
@@ -443,7 +452,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if AdventureHud.HERO_BAND.has_point(click_pos):
 			hero_band_clicked.emit()
 			return
-		if not MAP_VIEW_RECT.has_point(click_pos):
+		if not _map_view_rect().has_point(click_pos):
 			return   # click was on the panel / buttons / border, not the map
 		if _hero != null and _hero.is_moving():
 			return   # heroless (dead, town held) or mid-walk: no move commands
@@ -525,7 +534,7 @@ func _update_cursor(screen_pos: Vector2) -> void:
 	if _ai_running_fn.is_valid() and _ai_running_fn.call():
 		_set_cursor(CUR_SUNCLOCK)
 		return
-	if not MAP_VIEW_RECT.has_point(screen_pos) or (_hero != null and _hero.is_moving()):
+	if not _map_view_rect().has_point(screen_pos) or (_hero != null and _hero.is_moving()):
 		_set_cursor(CUR_POINT)
 		return
 	var world := _screen_to_world(screen_pos)
@@ -765,6 +774,9 @@ func edge_scroll_direction() -> Vector2:
 	if vp == null:
 		return Vector2.ZERO
 	var mouse_pos := Pointer.position(vp)
+	var extra := _map_extension()
+	var right := 640.0 + extra
+	var hud := Rect2(TOUCH_HUD_RECT.position + Vector2(extra, 0), TOUCH_HUD_RECT.size)
 	var scroll_dir := Vector2.ZERO
 	var margin := 32.0
 	var bounded := true
@@ -775,7 +787,7 @@ func edge_scroll_direction() -> Vector2:
 		# are where a thumb lands "on the edge" of the screen.
 		if not touch.is_edge_hold_active():
 			return Vector2.ZERO
-		if TOUCH_HUD_RECT.has_point(mouse_pos) and mouse_pos.x < 640.0 - TOUCH_HUD_RIGHT_BAND:
+		if hud.has_point(mouse_pos) and mouse_pos.x < right - TOUCH_HUD_RIGHT_BAND:
 			return Vector2.ZERO
 		# The band covers the outer ring of the visible map, so a quick touch
 		# there must stay a tap: only a held finger takes the map over.
@@ -784,13 +796,13 @@ func edge_scroll_direction() -> Vector2:
 		margin = TOUCH_EDGE_MARGIN
 		bounded = false
 
-	if not bounded or (mouse_pos.x >= 0.0 and mouse_pos.x <= 640.0 and mouse_pos.y >= 0.0 and mouse_pos.y <= 480.0):
+	if not bounded or (mouse_pos.x >= 0.0 and mouse_pos.x <= right and mouse_pos.y >= 0.0 and mouse_pos.y <= 480.0):
 		if mouse_pos.x <= margin:
 			scroll_dir.x = -1.0
-		elif mouse_pos.x >= 640.0 - margin:
+		elif mouse_pos.x >= right - margin:
 			scroll_dir.x = 1.0
-		if not bounded and mouse_pos.x >= TOUCH_HUD_RECT.position.x - TOUCH_MAP_RIGHT_BAND \
-				and mouse_pos.x < TOUCH_HUD_RECT.position.x:
+		if not bounded and mouse_pos.x >= hud.position.x - TOUCH_MAP_RIGHT_BAND \
+				and mouse_pos.x < hud.position.x:
 			scroll_dir.x = 1.0
 
 		if mouse_pos.y <= margin:

@@ -16,10 +16,12 @@ cd "$ROOT_DIR"
 
 RELEASE=0
 INSTALL=0
+PORTABLE=0
 for arg in "$@"; do
     case "$arg" in
         --release) RELEASE=1 ;;
         --install) INSTALL=1 ;;
+        --portable) PORTABLE=1 ;;
         *) echo "Unknown option: $arg" >&2; exit 2 ;;
     esac
 done
@@ -72,7 +74,11 @@ ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$SDK_DEFAULT}}"
 [ -x "$ANDROID_HOME/platform-tools/adb" ] && [ -d "$ANDROID_HOME/build-tools" ] \
     || die "Android SDK not found at '$ANDROID_HOME'. Set \$ANDROID_HOME. See section 5.3 of your platform guide in docs/."
 
-[ -d assets/art ] || die "No game data in assets/. Build it first (section 3 of your platform guide in docs/)."
+if [ "$PORTABLE" = 1 ]; then
+    [ "$RELEASE" = 0 ] || die "The portable download uses debug signing."
+else
+    [ -d assets/art ] || die "No game data in assets/. Build it first (section 3 of your platform guide in docs/)."
+fi
 
 # Godot reads the JDK, SDK and debug keystore from its editor settings, not
 # the environment, so write them there.
@@ -107,7 +113,13 @@ if [ ! -f "$KEYSTORE" ]; then
 fi
 
 mkdir -p build
-if [ "$RELEASE" = 1 ]; then
+PRESET="Android"
+if [ "$PORTABLE" = 1 ]; then
+    PRESET="Android Portable"
+    APK="build/homm1-web/native/OpenHeroes1-Android.apk"
+    MODE="--export-debug"
+    mkdir -p "$(dirname "$APK")"
+elif [ "$RELEASE" = 1 ]; then
     [ -n "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:-}" ] \
         || die "Release builds need GODOT_ANDROID_KEYSTORE_RELEASE_PATH."
     [ -n "${GODOT_ANDROID_KEYSTORE_RELEASE_USER:-}" ] \
@@ -161,7 +173,7 @@ fi
 
 echo "==> Exporting $APK..."
 rm -f "$APK"
-"$GODOT" --headless --path "$ROOT_DIR" "$MODE" "Android" "$ROOT_DIR/$APK"
+"$GODOT" --headless --path "$ROOT_DIR" "$MODE" "$PRESET" "$ROOT_DIR/$APK"
 [ -f "$APK" ] || die "Godot finished without writing $APK. Read the errors above."
 echo "==> Wrote $APK ($(du -h "$APK" | cut -f1))"
 

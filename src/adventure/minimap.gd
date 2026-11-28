@@ -158,6 +158,7 @@ func refresh() -> bool:
 func refresh_camera() -> bool:
 	if _cam == null:
 		return false
+	_cam_view = _cam.effective_view(_cam_view)
 	var cam_pos := _cam.global_position
 	if cam_pos == _last_cam_pos and _cam_view == _last_cam_view:
 		return false

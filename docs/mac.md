@@ -162,8 +162,7 @@ You need **Xcode** from the Mac App Store and an Apple ID. A free Apple ID is en
 
 1. Export the Xcode project:
    ```bash
-   mkdir -p build/homm1-ios
-   /Applications/Godot.app/Contents/MacOS/Godot --headless --path . --export-debug "iOS" build/homm1-ios/homm1.ipa
+   tools/build_ios.sh
    ```
 2. Open it in Xcode:
    ```bash

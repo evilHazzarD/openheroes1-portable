@@ -33,7 +33,7 @@ static func menu_defs(state: State) -> Array:
 	if state == State.MULTIPLAYER:
 		return [
 			{"action": "hot_seat", "dir": BTNMP, "base": 0, "disabled": false, "slot": 0, "key": KEY_H},
-			{"action": "network", "dir": BTNMP, "base": 2, "disabled": false, "slot": 1, "key": KEY_N},
+			{"action": "network", "dir": BTNMP, "base": 2, "disabled": OS.has_feature("web"), "slot": 1, "key": KEY_N},
 			{"action": "modem", "dir": BTNMP, "base": 4, "disabled": true, "slot": 2, "key": KEY_M},
 			{"action": "direct_connect", "dir": BTNMP, "base": 6, "disabled": true, "slot": 3, "key": KEY_D},
 			{"action": "cancel_multiplayer", "dir": BTNMP, "base": 8, "disabled": false, "slot": 4, "key": KEY_ESCAPE},
@@ -65,7 +65,7 @@ static func menu_defs(state: State) -> Array:
 		{"action": "load_game", "dir": BTNMAIN, "base": 0, "disabled": false, "slot": 1, "key": KEY_L},
 		{"action": "high_scores", "dir": BTNMAIN, "base": 4, "disabled": false, "slot": 2, "key": KEY_H},
 		{"action": "credits", "dir": BTNMAIN, "base": 6, "disabled": false, "slot": 3, "key": KEY_C},
-		{"action": "quit", "dir": BTNMAIN, "base": 8, "disabled": false, "slot": 4, "key": KEY_Q},
+		{"action": "quit", "dir": BTNMAIN, "base": 8, "disabled": OS.has_feature("web"), "slot": 4, "key": KEY_Q},
 	]
 
 func _ready() -> void:
@@ -74,6 +74,14 @@ func _ready() -> void:
 	# let a "network" game start with nobody to hand the turn to.
 	Net.close()
 	if not ResourceLoader.exists(BG):
+		if OS.has_feature("web"):
+			var importer := (load("res://tools/web_import.gd") as GDScript).new() as Control
+			add_child(importer)
+			return
+		if OS.has_feature("portable_data"):
+			var importer := (load("res://src/menu/native_import.gd") as GDScript).new() as Control
+			add_child(importer)
+			return
 		var note := Label.new()
 		note.text = "Game data not built. Run: godot --headless --path . --script tools/setup.gd  (see README.md)"
 		note.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -97,7 +105,7 @@ func _ready() -> void:
 
 	# Compiling the map's scripts takes about 0.9 s on a low-end phone; do it
 	# while the player is still choosing, so the scene change finds it cached.
-	if DisplayServer.get_name() != "headless":
+	if DisplayServer.get_name() != "headless" and not OS.has_feature("web"):
 		ResourceLoader.load_threaded_request("res://src/adventure/adventure_map.tscn", "", true)
 
 	var args := OS.get_cmdline_user_args()

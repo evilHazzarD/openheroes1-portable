@@ -1,0 +1,63 @@
+name: Publish browser converter
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android export dependencies
+        run: sdkmanager 'platform-tools' 'platforms;android-35' 'build-tools;35.0.1'
+      - name: Install Godot and the export templates
+        env:
+          GODOT_VERSION: 4.7.2
+        run: |
+          set -euo pipefail
+          release="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
+          archive="Godot_v${GODOT_VERSION}-stable_macos.universal"
+          template_dir="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$template_dir"
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/godot.zip" "$release/$archive.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/templates.tpz" \
+            "$release/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -j "$RUNNER_TEMP/templates.tpz" templates/web_nothreads_release.zip \
+            templates/macos.zip templates/android_debug.apk templates/android_release.apk \
+            templates/linux_release.x86_64 templates/windows_release_x86_64.exe -d "$template_dir"
+          echo "GODOT=$RUNNER_TEMP/Godot.app/Contents/MacOS/Godot" >> "$GITHUB_ENV"
+      - name: Export the browser converter
+        run: |
+          "$GODOT" --headless --path . --import
+          tools/build_web.sh
+          tools/build_native_downloads.sh
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: build/homm1-web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

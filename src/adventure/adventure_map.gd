@@ -268,6 +268,7 @@ func _ready() -> void:
 	_input.pan_requested.connect(func(delta: Vector2):
 		_following = false
 		_cam.center_on(_cam.position + delta))
+	TouchInput.drag_map = _drag_map
 	_spells.setup(self, _map, func() -> Hero: return _hero, _current_army,
 			teleport_hero, func():
 				if _boats != null:
@@ -450,6 +451,9 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _cam == null:
 		return
+	_cam.update_adventure_width()
+	if _hud != null:
+		_hud.set_map_extension(_cam.view_override.x - MapCamera.ADVENTURE_VIEW.x)
 	_sync_popup_cursor()
 	# Edge scrolling
 	var scroll_dir := _input.edge_scroll_direction()
@@ -594,8 +598,17 @@ func _sync_popup_cursor() -> void:
 	_modal_cursor_active = modal_active
 
 func _exit_tree() -> void:
+	if TouchInput.drag_map == _drag_map:
+		TouchInput.drag_map = Callable()
 	Game.set_cursor_visible(true)
 	Game.set_default_cursor()   # restore the HOMM1 pointer for other scenes
+
+func _drag_map(start: Vector2, movement: Vector2) -> bool:
+	if _input == null or _cam == null or not _input.can_drag_map(start):
+		return false
+	_following = false
+	_cam.center_on(_cam.position - movement)
+	return true
 
 func _start_pickup_sequence() -> void:
 	if _pickup_busy:
@@ -801,7 +814,7 @@ func _build_ui() -> void:
 			marker = o.tile
 			break
 	var heroes_nodes_fn := func() -> Array: return _heroes
-	_hud.setup(_map, human, heroes_nodes_fn, _hero, _cam, Vector2(448, 448), marker, h_name, h_army, h_crest, town_type, has_town, _fog)
+	_hud.setup(_map, human, heroes_nodes_fn, _hero, _cam, _cam.view_override, marker, h_name, h_army, h_crest, town_type, has_town, _fog)
 	_hud.button_action.connect(_on_button)
 	_hud.inspect_button_requested.connect(func(slot: int, pos: Vector2):
 		if not _is_modal_active():

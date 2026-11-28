@@ -96,9 +96,10 @@ func setup_camera(cam: MapCamera, map_data: MapData, hero: Hero,
 		town_tile: Vector2i) -> void:
 	if cam.is_inside_tree():
 		cam.setup(map_data)
-	cam.view_override = Vector2(448, 448)
-	cam.offset = Vector2(80, 0)
+	cam.view_override = MapCamera.ADVENTURE_VIEW
+	cam.offset = MapCamera.ADVENTURE_OFFSET
 	if cam.is_inside_tree():
+		cam.update_adventure_width()
 		cam.make_current()
 		if hero != null:
 			cam.center_on(hero.center())

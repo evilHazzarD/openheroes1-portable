@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://src/adventure/adventure_map.gd" id="1"]
 
-[node name="AdventureMap" type="Node2D"]
+[node name="AdventureMap" type="Node2D" groups=["wide_adventure"]]
 script = ExtResource("1")
