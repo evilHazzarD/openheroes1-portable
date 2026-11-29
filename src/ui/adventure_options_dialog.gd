@@ -43,16 +43,19 @@ func open() -> void:
 	_dim = ColorRect.new()
 	_dim.name = "InputBlocker"
 	_dim.color = Color(0, 0, 0, 0)
-	_dim.position = Vector2.ZERO
-	_dim.size = Vector2(640, 480)
 	_dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_dim)
+	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var holder := Control.new()
 	holder.name = "PanelHolder"
-	holder.position = PANEL_POS
 	holder.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(holder)
+	holder.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	holder.offset_left = PANEL_POS.x - 320.0
+	holder.offset_right = holder.offset_left
+	holder.offset_top = PANEL_POS.y
+	holder.offset_bottom = PANEL_POS.y
 	_holder = holder
 
 	UiKit.add_tex(holder, BG, Vector2.ZERO)

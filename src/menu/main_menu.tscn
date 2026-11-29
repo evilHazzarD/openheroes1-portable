@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://src/menu/main_menu.gd" id="1"]
 
-[node name="MainMenu" type="Control"]
+[node name="MainMenu" type="Control" groups=["wide_menu"]]
 script = ExtResource("1")

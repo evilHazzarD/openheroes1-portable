@@ -119,15 +119,18 @@ func open() -> void:
 	# which leaves the map + HUD at full brightness). Swallows stray clicks.
 	_dim = ColorRect.new()
 	_dim.color = Color(0, 0, 0, 0)
-	_dim.position = Vector2.ZERO
-	_dim.size = Vector2(640, 480)
 	_dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_dim)
+	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var holder := Control.new()
-	holder.position = PANEL_POS
 	holder.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(holder)
+	holder.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	holder.offset_left = PANEL_POS.x - 320.0
+	holder.offset_right = holder.offset_left
+	holder.offset_top = PANEL_POS.y
+	holder.offset_bottom = PANEL_POS.y
 	_holder = holder
 
 	UiKit.add_tex(holder, BG, Vector2.ZERO)
@@ -318,9 +321,9 @@ func _input(event: InputEvent) -> void:
 		return
 
 	# Right-click inspection on options panel items
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+	if _holder != null and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 		var mb := event as InputEventMouseButton
-		var local_pos: Vector2 = mb.position - PANEL_POS
+		var local_pos: Vector2 = _holder.make_input_local(mb).position
 		var help := get_help_text_at(local_pos)
 		if help != "":
 			MapDialogs.info(self, {"text": help, "centered": true})

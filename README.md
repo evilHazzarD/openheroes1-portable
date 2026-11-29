@@ -27,8 +27,8 @@ browser, without uploading your files or requiring you to install Godot.
 | --- | --- | --- |
 | Windows (x86-64) | One EXE with the game data built in | Run the EXE. |
 | Linux (x86-64) | ZIP with a single executable and built-in game data | Extract the ZIP and run the executable. |
-| macOS | ZIP containing the ad-hoc signed app archive and `OpenHeroes1-data.pck` | Extract both archives, then open the app with the pack beside it. |
-| Android (ARM64) | ZIP containing a debug-signed APK and `OpenHeroes1-data.pck` | Extract the ZIP, install the APK, and select the pack in the app. |
+| macOS | ZIP containing the ad-hoc signed app with built-in game data | Extract the ZIP and open the app. |
+| Android (ARM64) | APK with built-in game data, signed with a key generated and stored in your browser | Install the APK. Use the same browser profile for updates to keep the same signing key. |
 | iOS and iPadOS | Installable web app | In Safari, choose **Share → Add to Home Screen**. |
 
 Generated downloads contain data from your copy of the game. Keep them for

@@ -81,15 +81,21 @@ func open(mode: int, dir: String = SaveGame.SAVE_DIR, game_mode_filter: String =
 	# the dialog without dimming the map, matching the DOS file dialog.
 	var blocker := ColorRect.new()
 	blocker.color = Color(0, 0, 0, 0)
-	blocker.size = Vector2(640, 480)
 	blocker.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(blocker)
+	blocker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	_root = Control.new()
-	_root.position = LOAD_DIALOG_POS if _mode == Mode.LOAD else SAVE_DIALOG_POS
 	_root.size = Vector2(320, 331)
 	_root.mouse_filter = Control.MOUSE_FILTER_PASS
-	add_child(_root)
+	blocker.add_child(_root)
+	var original_position := LOAD_DIALOG_POS if _mode == Mode.LOAD else SAVE_DIALOG_POS
+	var layout := func():
+		_root.position = original_position
+		if blocker.size.x > 640.0:
+			_root.position.x = floorf((blocker.size.x - _root.size.x) * 0.5)
+	blocker.resized.connect(layout)
+	layout.call()
 	UiKit.add_tex(_root, BG, Vector2.ZERO)
 	_thumb = UiKit.add_tex(_root, THUMB, Vector2(THUMB_X, THUMB_TOP))
 

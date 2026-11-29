@@ -77,6 +77,7 @@ var on_close: Callable
 var window: Control
 var bottom_y := 0  # the bottom piece's y inside `window`
 var _closing := false
+var _window_origin := Vector2.ZERO  # window position in the native 640x480 frame
 
 static func present(parent: Node, text: String, p_style: int = OKAY, icons: Array = [],
 		on_map := true, x := -1, y := -1, or_word := false) -> MessageBox:
@@ -84,6 +85,12 @@ static func present(parent: Node, text: String, p_style: int = OKAY, icons: Arra
 	parent.add_child(box)
 	box.build(text, p_style, icons, on_map, x, y, or_word)
 	return box
+
+func _recenter_window() -> void:
+	if window == null or not is_inside_tree():
+		return
+	var extra := maxf(0.0, get_viewport().get_visible_rect().size.x - 640.0)
+	window.position = _window_origin + Vector2(roundf(extra * 0.5), 0.0)
 
 ## `x`/`y`: the window's screen position, -1 for the original's own placement.
 ## `or_word`: "or" between two icons (the treasure chest).
@@ -123,9 +130,9 @@ func build(text: String, p_style: int = OKAY, icons: Array = [], on_map := true,
 	var blocker := ColorRect.new()
 	blocker.name = "InputBlocker"
 	blocker.color = Color.TRANSPARENT
-	blocker.size = Vector2(640, 480)
 	blocker.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(blocker)
+	blocker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	blocker.gui_input.connect(func(event: InputEvent):
 		if event is InputEventMouseButton and event.pressed and style != YES_NO:
 			choose(0)
@@ -133,10 +140,15 @@ func build(text: String, p_style: int = OKAY, icons: Array = [], on_map := true,
 
 	window = Control.new()
 	window.name = _window_name()
-	window.position = Vector2(x - FRAME_X, y + 1)
+	_window_origin = Vector2(x - FRAME_X, y + 1)
+	window.position = _window_origin
 	window.size = Vector2(302, bottom_y + BOTTOM_HEIGHT)
 	window.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(window)
+	# Wide adventure screen: the original's x positions are centred on the
+	# 640px frame, so shift by half the extra width to stay centred.
+	_recenter_window()
+	get_viewport().size_changed.connect(_recenter_window)
 
 	var shadow := ColorRect.new()
 	shadow.name = "Shadow"

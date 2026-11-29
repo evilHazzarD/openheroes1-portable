@@ -25,6 +25,7 @@ var _total_obelisks := 0
 var _cross := Vector2i(-1, -1)
 var _map_origin_px := Vector2.ZERO
 var _input_blocker: Control
+var _world: Control  # the native 640x480 layout's map side, centred when wide
 var _reveal_order: Array[int] = []
 
 ## Buried Ultimate Artifact tile iff the player has solved this map's puzzle.
@@ -112,10 +113,30 @@ func open(map: MapData, player: PlayerState, total_obelisks: int,
 	# right column, matching the native viewer, but receives no clicks.
 	_input_blocker = Control.new()
 	_input_blocker.name = "ModalInputShield"
-	_input_blocker.position = Vector2.ZERO
-	_input_blocker.size = Vector2(640, 480)
 	_input_blocker.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_input_blocker)
+	_input_blocker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	# Wide screens: black backdrop inside the map frame, with the 448px
+	# puzzle (and its cover pieces) kept centred in it.
+	var backdrop := ColorRect.new()
+	backdrop.name = "PuzzleBackdrop"
+	backdrop.color = Color.BLACK
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_input_blocker.add_child(backdrop)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Keep the frame around the map area visible, as View World does.
+	backdrop.anchor_right = 1.0
+	backdrop.offset_left = MAP_RECT.position.x
+	backdrop.offset_right = MAP_RECT.end.x - 640.0
+	backdrop.offset_top = MAP_RECT.position.y
+	backdrop.offset_bottom = MAP_RECT.end.y
+	_world = Control.new()
+	_world.name = "PuzzleWorld"
+	_world.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_input_blocker.add_child(_world)
+	_input_blocker.resized.connect(_center_world)
+	_center_world()
 
 	if _map == null:
 		return
@@ -134,7 +155,7 @@ func open(map: MapData, player: PlayerState, total_obelisks: int,
 	map_clip.size = MAP_RECT.size
 	map_clip.clip_contents = true
 	map_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(map_clip)
+	_world.add_child(map_clip)
 
 	var empty_ground := ColorRect.new()
 	empty_ground.color = Color8(38, 25, 14)
@@ -203,7 +224,7 @@ func _add_cover_pieces(previous_visited_obelisks: int) -> void:
 		if newly_revealed_set.has(piece_id):
 			piece.material = dissolve_material
 			dissolving_pieces.append(piece)
-		add_child(piece)
+		_world.add_child(piece)
 	if not dissolving_pieces.is_empty():
 		_start_reveal_animation(dissolve_material, dissolving_pieces)
 
@@ -222,20 +243,33 @@ func _add_control_panel() -> void:
 	var panel := TextureRect.new()
 	panel.name = "ViewPuzzlePanel"
 	panel.texture = load(ART + "viewpuzl.png") as Texture2D
-	panel.position = PANEL_RECT.position
 	panel.size = PANEL_RECT.size
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(panel)
+	_place_at_right(panel, PANEL_RECT.position)
 
 	var exit := TextureButton.new()
 	exit.name = "Exit"
 	exit.texture_normal = load(ART + "swapbtn/0000.png") as Texture2D
 	exit.texture_pressed = load(ART + "swapbtn/0001.png") as Texture2D
-	exit.position = EXIT_POS
 	exit.size = (exit.texture_normal as Texture2D).get_size()
 	exit.focus_mode = Control.FOCUS_NONE
 	exit.pressed.connect(_close)
-	add_child(exit)
+	_place_at_right(exit, EXIT_POS)
+
+func _center_world() -> void:
+	# Native layout leaves 16px margins; extra width is split on both sides of
+	# the map area (everything left of the 160px-wide panel column).
+	var extra := maxf(0.0, _input_blocker.size.x - 640.0)
+	_world.position = Vector2(roundf(extra * 0.5), 0.0)
+
+func _place_at_right(control: Control, original_position: Vector2) -> void:
+	var control_size := control.size
+	_input_blocker.add_child(control)
+	control.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	control.offset_left = original_position.x - 640.0
+	control.offset_top = original_position.y
+	control.offset_right = control.offset_left + control_size.x
+	control.offset_bottom = control.offset_top + control_size.y
 
 func _add_cross() -> void:
 	# The original draws its own red-and-white route X (route/0013, the
@@ -250,7 +284,7 @@ func _add_cross() -> void:
 	mark.z_index = AdventureDepth.Z_ROUTE
 	mark.position = MAP_RECT.position + Vector2(_cross) * tile_size \
 			+ Vector2.ONE * (tile_size * 0.5) - _map_origin_px
-	add_child(mark)
+	_world.add_child(mark)
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo \

@@ -12,6 +12,7 @@ const TEXT_RECT := Rect2(29, 81, 362, 150)
 ## The castle the original draws behind the briefing: the title picture, which
 ## lines up pixel for pixel with the backdrop in the campaign 1 recording.
 const BACKDROP := UiKit.ART + "heroes.png"
+const WideMenuBackdrop := preload("res://src/menu/wide_menu_backdrop.gd")
 
 var _panel: Control = null
 
@@ -26,15 +27,21 @@ func open(mission: CampaignMission, allow_restart := true, full_screen := false)
 	blocker.size = Vector2(640, 480)
 	blocker.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(blocker)
+	var panel_parent: Node = self
+	blocker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if full_screen and ResourceLoader.exists(BACKDROP):
-		var backdrop := TextureRect.new()
-		backdrop.texture = load(BACKDROP) as Texture2D
-		backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var backdrop := WideMenuBackdrop.new()
 		add_child(backdrop)
+		panel_parent = backdrop.content
 	var root := Control.new()
 	root.position = PANEL_POS
-	add_child(root)
+	panel_parent.add_child(root)
 	_panel = root
+	if not full_screen:
+		# Over the (possibly widened) adventure map: keep the 640px layout
+		# centred on screen.
+		_recenter_panel()
+		get_viewport().size_changed.connect(_recenter_panel)
 	var shadow := ColorRect.new()
 	shadow.color = Color(0, 0, 0, 0.45)
 	shadow.position = Vector2(12, 12)
@@ -68,6 +75,12 @@ func open(mission: CampaignMission, allow_restart := true, full_screen := false)
 		root.add_child(restart)
 
 ## The original draws the panel only once the backdrop has faded in.
+func _recenter_panel() -> void:
+	if _panel == null:
+		return
+	var extra := maxf(0.0, get_viewport().get_visible_rect().size.x - 640.0)
+	_panel.position = PANEL_POS + Vector2(roundf(extra * 0.5), 0.0)
+
 func set_panel_visible(shown: bool) -> void:
 	if _panel != null:
 		_panel.visible = shown

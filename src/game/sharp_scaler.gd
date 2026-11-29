@@ -2,7 +2,8 @@ extends Node
 ## Presents the game frame with sharp-bilinear scaling.
 ##
 ## The root renders at 480 pixels high. The adventure scene can widen it
-## to fit the window, while other screens use the original 640x480 frame.
+## to fit the window. The title menu does the same and fills its extra width
+## with purpose-made side scenery; other screens use the original 640x480 frame.
 ## Godot's own
 ## upscale is nearest-neighbour at a fractional factor, which makes some source
 ## pixels one screen pixel wider than others (at 2.25x every fourth row is 3 px
@@ -71,7 +72,12 @@ static func _safe_window_rect(window: Vector2i) -> Rect2i:
 
 func _game_frame_size(window: Vector2i) -> Vector2i:
 	var scene := get_tree().current_scene
-	if scene != null and scene.is_in_group("wide_adventure") and window.y > 0 and not DevFlags.shot_mode():
+	# Godot clears current_scene temporarily while switching scenes. Keep the
+	# presented frame size until the next scene can tell us what it needs.
+	if scene == null:
+		return _frame_size
+	if (scene.is_in_group("wide_adventure") or scene.is_in_group("wide_menu")) \
+			and window.y > 0 and not DevFlags.shot_mode():
 		return Vector2i(maxi(BASE.x, roundi(float(window.x) * BASE.y / window.y)), BASE.y)
 	return BASE
 

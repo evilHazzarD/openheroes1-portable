@@ -7,6 +7,7 @@ extends Control
 
 const ART := UiKit.ART
 const BG := ART + "heroes.png"
+const WideMenuBackdrop := preload("res://src/menu/wide_menu_backdrop.gd")
 const BTNMAIN := ART + "btnmain/"
 const BTNNEWGM := ART + "btnnewgm/"
 const BTNMP := ART + "btnmp/"
@@ -88,20 +89,19 @@ func _ready() -> void:
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD
 		add_child(note)
 		return
-	var bg := UiKit.texture_rect(BG)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	var backdrop := WideMenuBackdrop.new()
+	add_child(backdrop)
 
 	_shadow = ColorRect.new()
 	_shadow.color = Color(0, 0, 0, 0.5)
 	_shadow.position = Vector2(399 + 12, 35 + 12)
 	_shadow.size = Vector2(194, 410)
 	_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_shadow)
+	backdrop.content.add_child(_shadow)
 
 	_panel = UiKit.texture_rect(PANEL, Vector2(399, 35))
 	_panel.mouse_filter = Control.MOUSE_FILTER_PASS
-	add_child(_panel)
+	backdrop.content.add_child(_panel)
 
 	# Compiling the map's scripts takes about 0.9 s on a low-end phone; do it
 	# while the player is still choosing, so the scene change finds it cached.

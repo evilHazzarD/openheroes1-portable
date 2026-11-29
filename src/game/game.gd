@@ -200,6 +200,10 @@ func _ready() -> void:
 		add_child(music)
 	if OS.has_feature("portable_data"):
 		var pack := PORTABLE_DATA
+		if OS.has_feature("android"):
+			var embedded := "res://" + PORTABLE_DATA.get_file()
+			if FileAccess.file_exists(embedded):
+				pack = embedded
 		if OS.has_feature("pc"):
 			var folder := OS.get_executable_path().get_base_dir()
 			if OS.has_feature("macos"):

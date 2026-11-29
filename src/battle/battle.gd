@@ -107,6 +107,7 @@ var _cur_id: int = -2
 var _auto: bool = false                 # AUTO button: hand both sides to the AI
 var _status: Label = null
 var _glow_stack: BattleStack = null     # stack currently outlined as active
+var _move_range: MoveRangeOverlay = null  # cells the awaited stack can reach
 
 var _info_dialog: CanvasLayer = null
 
@@ -204,6 +205,8 @@ func _ready() -> void:
 		_shots.prepare(self)
 	_draw_background()
 	_draw_ground()
+	_move_range = MoveRangeOverlay.new()
+	add_child(_move_range)
 	var standalone_fixture := _uses_standalone_fixture()
 	var battle_seed: int = 20260613
 	if not standalone_fixture:
@@ -527,11 +530,13 @@ func _resolve_ai_action(actor: BattleStack) -> Dictionary:
 
 func _await_player(actor: BattleStack, clear_bar := true) -> Dictionary:
 	_await_actor = actor
+	_move_range.show_for(_state, actor)
 	if clear_bar:
 		_set_status(_turn_prompt(actor))
 	# Either a valid hex click or the SKIP button resolves this via _player_action.
 	var a: Dictionary = await self._player_action
 	_await_actor = null
+	_move_range.clear()
 	_set_cmbt_cursor(-1)
 	return a
 

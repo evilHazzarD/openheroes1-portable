@@ -27,11 +27,17 @@ func open(state = null, map = null) -> void:
 	_font_big = UiKit.font_big()
 	_font_small = UiKit.font_small()
 
+	var backdrop := ColorRect.new()
+	backdrop.color = Color.BLACK
+	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(backdrop)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
 	_root = Control.new()
-	_root.position = Vector2.ZERO
 	_root.size = Vector2(640, 480)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(_root)
+	backdrop.add_child(_root)
+	_root.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
 
 	var game_node := _get_game_node()
 	var game_state: GameState = state if state != null else (game_node.get("state") if game_node != null and game_node.get("state") != null else null)

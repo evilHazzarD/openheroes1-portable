@@ -2,10 +2,11 @@
 extends Control
 
 const ART := UiKit.ART
-const BG := ART + "heroes.png"
+const WideMenuBackdrop := preload("res://src/menu/wide_menu_backdrop.gd")
 const PANEL := ART + "newgame.png"
 const FRAME := ART + "newgame/0025.png"
 
+var _content: Control
 var _panel: TextureRect
 var _difficulty_frame: TextureRect
 var _opponent_rects: Array[TextureRect] = []
@@ -51,9 +52,9 @@ func _ready() -> void:
 		_human_difficulties = initial.human_difficulties.duplicate()
 
 	# 1. Fullscreen backdrop
-	var bg := UiKit.texture_rect(BG)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	var backdrop := WideMenuBackdrop.new()
+	add_child(backdrop)
+	_content = backdrop.content
 
 	# 2. Drop shadow for the panel (shifted down/right by 12px)
 	var shadow := ColorRect.new()
@@ -61,12 +62,12 @@ func _ready() -> void:
 	shadow.position = Vector2(311 + 12, 10 + 12)
 	shadow.size = Vector2(322, 459)
 	shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(shadow)
+	_content.add_child(shadow)
 
 	# 3. Main Panel
 	_panel = UiKit.texture_rect(PANEL, Vector2(311, 10))
 	_panel.mouse_filter = Control.MOUSE_FILTER_PASS
-	add_child(_panel)
+	_content.add_child(_panel)
 
 	# 4. Fonts
 	var font := UiKit.font_normal()
@@ -365,7 +366,7 @@ func _on_scenario_input(event: InputEvent) -> void:
 func _open_scenario_picker() -> void:
 	var picker := ScenarioPicker.new()
 	picker.open(_catalog, _scenario.path if _scenario != null else "")
-	add_child(picker)
+	_content.add_child(picker)
 	picker.confirmed.connect(func(info: ScenarioInfo):
 		_scenario = info
 		var normalized := _current_settings().normalize(info)
@@ -401,7 +402,7 @@ func _open_summary() -> void:
 	var settings := _current_settings().normalize(_scenario)
 	var summary := ScenarioSummary.new()
 	summary.open(settings, _scenario)
-	add_child(summary)
+	_content.add_child(summary)
 	summary.cancelled.connect(func(): pass)
 	summary.confirmed.connect(func(): _launch(settings))
 

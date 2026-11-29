@@ -23,6 +23,9 @@ func _init() -> void:
 	_rect.modulate.a = 0.0
 	add_child(_rect)
 
+func _ready() -> void:
+	_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
 func set_black(black: bool) -> void:
 	_rect.modulate.a = 1.0 if black else 0.0
 

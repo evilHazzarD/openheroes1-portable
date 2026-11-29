@@ -3,7 +3,8 @@ extends CanvasLayer
 
 ## Native 640x480 "View World" viewer and "View X" map-spell overlay.
 ## Displays the explored world map using HOMM1's purpose-built 6px mini graphics
-## (ground6, tree6, mtn6, town6, flag6) centered inside the 448x448 viewport,
+## (ground6, tree6, mtn6, town6, flag6) centered inside a viewport that widens
+## with the adventure screen,
 ## with the authentic viewwrld.png panel and EXIT button in the top-right corner.
 
 const ART := UiKit.ART
@@ -118,39 +119,39 @@ func open(map: MapData, objects: Array = [], players: Array = [],
 	# Full-screen modal shield
 	_input_blocker = Control.new()
 	_input_blocker.name = "ModalInputShield"
-	_input_blocker.position = Vector2.ZERO
-	_input_blocker.size = Vector2(640, 480)
 	_input_blocker.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_input_blocker)
+	_input_blocker.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	# 448x448 viewport clip
+	# Keep the original margins and reserve room for the legend at the right.
 	_map_clip = Control.new()
 	_map_clip.name = "WorldMapClip"
-	_map_clip.position = MAP_RECT.position
-	_map_clip.size = MAP_RECT.size
 	_map_clip.clip_contents = true
 	_map_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_map_clip)
+	_input_blocker.add_child(_map_clip)
+	_map_clip.anchor_right = 1.0
+	_map_clip.offset_left = MAP_RECT.position.x
+	_map_clip.offset_right = MAP_RECT.end.x - 640.0
+	_map_clip.offset_top = MAP_RECT.position.y
+	_map_clip.offset_bottom = MAP_RECT.end.y
 
 	var empty_bg := ColorRect.new()
 	empty_bg.name = "EmptyBackground"
 	empty_bg.color = Color.BLACK
-	empty_bg.position = Vector2.ZERO
-	empty_bg.size = MAP_RECT.size
 	empty_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_map_clip.add_child(empty_bg)
+	empty_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	if _map != null and _map.width > 0 and _map.height > 0:
 		var map_px_size := Vector2(_map.width * NATIVE_MINI_TILE, _map.height * NATIVE_MINI_TILE)
-		var origin := ((MAP_RECT.size - map_px_size) * 0.5).round()
-
 		_canvas = Control.new()
 		_canvas.name = "WorldCanvas"
-		_canvas.position = origin
 		_canvas.size = map_px_size
 		_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_canvas.draw.connect(_draw_world)
 		_map_clip.add_child(_canvas)
+		_map_clip.resized.connect(_center_map)
+		_center_map()
 
 		_pulse_canvas = Control.new()
 		_pulse_canvas.name = "PulseCanvas"
@@ -169,23 +170,33 @@ func open(map: MapData, objects: Array = [], players: Array = [],
 	_panel = TextureRect.new()
 	_panel.name = "ViewWorldPanel"
 	_panel.texture = load(ART + String(PANEL_ART.get(_category, DEFAULT_PANEL))) as Texture2D
-	_panel.position = PANEL_RECT.position
 	_panel.size = PANEL_RECT.size
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_panel)
+	_place_at_right(_panel, PANEL_RECT.position)
 
 	# Exit button
 	_exit_btn = TextureButton.new()
 	_exit_btn.name = "Exit"
 	_exit_btn.texture_normal = load(ART + "legend/0000.png") as Texture2D
 	_exit_btn.texture_pressed = load(ART + "legend/0001.png") as Texture2D
-	_exit_btn.position = EXIT_POS
 	_exit_btn.size = (_exit_btn.texture_normal as Texture2D).get_size()
 	_exit_btn.focus_mode = Control.FOCUS_NONE
 	_exit_btn.pressed.connect(_close)
-	add_child(_exit_btn)
+	_place_at_right(_exit_btn, EXIT_POS)
 
 	set_process(_has_pulse())
+
+func _center_map() -> void:
+	_canvas.position = ((_map_clip.size - _canvas.size) * 0.5).round()
+
+func _place_at_right(control: Control, original_position: Vector2) -> void:
+	var control_size := control.size
+	_input_blocker.add_child(control)
+	control.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	control.offset_left = original_position.x - 640.0
+	control.offset_top = original_position.y
+	control.offset_right = control.offset_left + control_size.x
+	control.offset_bottom = control.offset_top + control_size.y
 
 func refresh() -> void:
 	static_redraw_queued += 1

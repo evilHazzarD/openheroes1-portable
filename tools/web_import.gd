@@ -2,39 +2,51 @@ extends Control
 
 const PackBuilder := preload("res://tools/web_pack.gd")
 const EmbeddedPack := preload("res://tools/embedded_desktop_pack.gd")
+const MacPack := preload("res://tools/web_macos_pack.gd")
 const PACK := "user://browser-game-data-v1.pck"
-const DATA_FILENAME := "OpenHeroes1-data.pck"
 const DOWNLOADS := {
-	"macOS app + data": "OpenHeroes1-macOS.zip",
+	"macOS app": "OpenHeroes1-macOS.zip",
 	"Windows EXE": "OpenHeroes1-Windows.zip",
 	"Linux ZIP": "OpenHeroes1-Linux.zip",
-	"Android APK + data": "OpenHeroes1-Android.apk",
+	"Android APK": "OpenHeroes1-Android.apk",
 }
 
 var _status: Label
+var _progress: ProgressBar
+var _has_game_data := false
 var _choose: Button
 var _receive_files: JavaScriptObject
+var _begin_read: JavaScriptObject
 var _receive_runtime: JavaScriptObject
+var _receive_android: JavaScriptObject
 var _picker: JavaScriptObject
 var _play: Button
 var _remove: Button
+var _install: Button
 var _targets: Array[Button] = []
+var _background: ColorRect
+var _center: CenterContainer
+var _window: Window
+var _previous_aspect: Window.ContentScaleAspect
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	var background := ColorRect.new()
-	background.color = Color("#101722")
-	background.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(background)
-	background.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	set_as_top_level(true)
+	_background = ColorRect.new()
+	_background.color = Color("#101722")
+	_background.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_background)
 
-	var center := CenterContainer.new()
-	add_child(center)
-	center.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_center = CenterContainer.new()
+	add_child(_center)
+	_window = get_window()
+	_previous_aspect = _window.content_scale_aspect
+	_window.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
+	get_viewport().size_changed.connect(_fit_viewport)
+	_fit_viewport()
 	var card := PanelContainer.new()
 	card.custom_minimum_size.x = 506
 	card.add_theme_stylebox_override("panel", _surface("#192332", "#34455b", 16, 22))
-	center.add_child(card)
+	_center.add_child(card)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
 	card.add_child(column)
@@ -56,6 +68,13 @@ func _ready() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.text = "Choose the installation folder containing HEROES.AGG."
 	status_panel.add_child(_status)
+	_progress = ProgressBar.new()
+	_progress.custom_minimum_size.y = 8
+	_progress.show_percentage = false
+	_progress.indeterminate = true
+	_progress.add_theme_stylebox_override("background", _surface("#111a26", "#34455b", 4, 0))
+	_progress.add_theme_stylebox_override("fill", _surface("#e7ba70", "#e7ba70", 4, 0))
+	column.add_child(_progress)
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 8)
 	column.add_child(actions)
@@ -80,13 +99,14 @@ func _ready() -> void:
 		download.pressed.connect(_download_runtime.bind(DOWNLOADS[label]))
 		targets.add_child(download)
 		_targets.append(download)
+	column.add_child(HSeparator.new())
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 8)
 	column.add_child(footer)
-	var install := _action_button("Install web app")
-	install.visible = not JavaScriptBridge.eval("matchMedia('(display-mode: standalone)').matches || navigator.standalone === true", true)
-	install.pressed.connect(_install_web_app)
-	footer.add_child(install)
+	_install = _action_button("Install web app")
+	_install.visible = not JavaScriptBridge.eval("matchMedia('(display-mode: standalone)').matches || navigator.standalone === true", true)
+	_install.pressed.connect(_install_web_app)
+	footer.add_child(_install)
 	_remove = _action_button("Remove local game data")
 	footer.add_child(_remove)
 	var local_note := Label.new()
@@ -102,8 +122,39 @@ func _ready() -> void:
 	confirm.confirmed.connect(_remove_local_data)
 	_remove.pressed.connect(func(): confirm.popup_centered())
 	_receive_files = JavaScriptBridge.create_callback(_on_files)
+	_begin_read = JavaScriptBridge.create_callback(_on_read_started)
 	_receive_runtime = JavaScriptBridge.create_callback(_on_runtime)
+	_receive_android = JavaScriptBridge.create_callback(_on_android_signed)
 	JavaScriptBridge.eval("""window.openHeroesFilePicker = {
+		signAndroid(apk, encodedData, callback) {
+			const keyName = 'openheroes1-local-android-signing-key-v1';
+			let worker;
+			try {
+				const credentials = JSON.parse(localStorage.getItem(keyName));
+				worker = new Worker('android-signer/sign.js');
+				worker.onmessage = ({data}) => {
+					worker.terminate();
+					if (data.error) {
+						callback(null, data.error);
+						return;
+					}
+					try {
+						localStorage.setItem(keyName, JSON.stringify(data.credentials));
+						callback(data.apk, '');
+					} catch (error) {
+						callback(null, 'Could not save the local Android signing key: ' + error.message);
+					}
+				};
+				worker.onerror = () => {
+					worker.terminate();
+					callback(null, 'Could not start the Android package signer.');
+				};
+				worker.postMessage({apk, encodedData, credentials}, [apk.buffer]);
+			} catch (error) {
+				worker?.terminate();
+				callback(null, error.message);
+			}
+		},
 		async fetchRuntime(filename, callback) {
 			try {
 				const response = await fetch('native/' + filename);
@@ -115,7 +166,7 @@ func _ready() -> void:
 				callback(filename, null, error.message);
 			}
 		},
-		pick(callback) {
+		pick(callback, beginRead) {
 			const input = document.createElement('input');
 			input.type = 'file';
 			input.webkitdirectory = true;
@@ -137,6 +188,7 @@ func _ready() -> void:
 					const files = [archive, ...(inMaps.length ? inMaps : scenarios)];
 					if (files.reduce((sum, file) => sum + file.size, 0) > 100 * 1024 * 1024)
 						throw new Error('Choose up to 100 MB of game files.');
+					beginRead();
 					const items = await Promise.all(files.map(async file => ({
 						name: file.name, data: new Uint8Array(await file.arrayBuffer())
 					})));
@@ -150,6 +202,18 @@ func _ready() -> void:
 	}""", true)
 	_picker = JavaScriptBridge.get_interface("openHeroesFilePicker")
 	_update_buttons()
+
+func _exit_tree() -> void:
+	if is_instance_valid(_window):
+		_window.size_changed.disconnect(_fit_viewport)
+		_window.content_scale_aspect = _previous_aspect
+
+func _fit_viewport() -> void:
+	var bounds := get_viewport().get_visible_rect()
+	position = bounds.position
+	size = bounds.size
+	_background.size = bounds.size
+	_center.size = bounds.size
 
 static func _surface(fill: String, border: String, radius: int, padding: int) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -181,17 +245,20 @@ static func _action_button(label: String, primary: bool = false) -> Button:
 	return button
 
 func _update_buttons() -> void:
-	var ready := FileAccess.file_exists(PACK)
-	_set_busy(false, ready)
-	if ready:
+	_has_game_data = FileAccess.file_exists(PACK)
+	_set_busy(false)
+	if _has_game_data:
 		_status.text = "Your game data is ready. Play in browser or download a build."
 
-func _set_busy(busy: bool, ready: bool = false) -> void:
+func _set_busy(busy: bool) -> void:
+	_progress.visible = busy
+	_choose.visible = not _has_game_data
 	_choose.disabled = busy
-	_play.disabled = busy or not ready
-	_remove.disabled = busy or not ready
+	_install.disabled = busy or not _has_game_data
+	_play.disabled = busy or not _has_game_data
+	_remove.disabled = busy or not FileAccess.file_exists(PACK)
 	for target in _targets:
-		target.disabled = busy or not ready
+		target.disabled = busy or not _has_game_data
 
 func _remove_local_data() -> void:
 	if FileAccess.file_exists(PACK) and DirAccess.remove_absolute(PACK) != OK:
@@ -219,8 +286,12 @@ func _install_web_app() -> void:
 		_status.text = "Open your browser menu and choose Install app, Add to Home Screen, or Add to Dock."
 
 func _download_runtime(filename: String) -> void:
+	if not FileAccess.file_exists(PACK):
+		_update_buttons()
+		_status.text = "Import your game files before downloading a build."
+		return
 	_set_busy(true)
-	_status.text = "Downloading the runtime and preparing your bundle locally."
+	_status.text = "Downloading the runtime…"
 	_picker.fetchRuntime(filename, _receive_runtime)
 
 func _on_runtime(args: Array) -> void:
@@ -229,38 +300,69 @@ func _on_runtime(args: Array) -> void:
 		_status.text = str(args[2])
 		return
 	var filename := str(args[0])
+	_status.text = "Creating the download bundle locally…"
+	await RenderingServer.frame_post_draw
+	await get_tree().process_frame
+	var game_data := FileAccess.get_file_as_bytes(PACK)
+	if game_data.is_empty():
+		_update_buttons()
+		_status.text = "Could not read the imported game data. Choose your HOMM1 folder again."
+		return
+	if filename == "OpenHeroes1-Android.apk":
+		_status.text = "Embedding game data and signing the Android APK locally…"
+		_picker.signAndroid(args[1], Marshalls.raw_to_base64(game_data), _receive_android)
+		return
 	var runtime := JavaScriptBridge.js_buffer_to_packed_byte_array(args[1])
+	if filename == "OpenHeroes1-macOS.zip":
+		var error := _download_macos(runtime, game_data)
+		_update_buttons()
+		_status.text = "Download started." if error == OK else "Could not build and seal the macOS app."
+		return
 	if filename in ["OpenHeroes1-Windows.zip", "OpenHeroes1-Linux.zip"]:
-		var error := _download_desktop(filename, runtime)
+		var error := _download_desktop(filename, runtime, game_data)
 		_update_buttons()
 		if error != OK:
 			_status.text = "Could not embed game data in the desktop runtime."
-		return
-	var path := OS.get_temp_dir().path_join("openheroes1-%d.zip" % Time.get_ticks_usec())
-	var zip := ZIPPacker.new()
-	zip.compression_level = 0 # The inner runtime archive and data are already compressed.
-	var error := zip.open(path)
-	if error == OK:
-		error = _zip_entry(zip, filename, runtime)
-		if error == OK:
-			var game_data := FileAccess.get_file_as_bytes(PACK)
-			error = ERR_FILE_CANT_READ if game_data.is_empty() else _zip_entry(zip, DATA_FILENAME, game_data)
-		var close_error := zip.close()
-		if error == OK:
-			error = close_error
-	runtime.clear()
-	if error == OK:
-		var bundle := FileAccess.get_file_as_bytes(path)
-		if bundle.is_empty():
-			error = ERR_FILE_CANT_READ
 		else:
-			JavaScriptBridge.download_buffer(bundle, filename.get_basename() + "-with-data.zip")
-	DirAccess.remove_absolute(path)
+			_status.text = "Download started."
+		return
 	_update_buttons()
-	if error != OK:
-		_status.text = "Could not create the download bundle. Check browser storage and try again."
+	_status.text = "Unknown download target."
 
-func _download_desktop(filename: String, runtime: PackedByteArray) -> Error:
+func _on_android_signed(args: Array) -> void:
+	_update_buttons()
+	if args[1] != "":
+		_status.text = str(args[1])
+		return
+	var apk := JavaScriptBridge.js_buffer_to_packed_byte_array(args[0])
+	if apk.is_empty():
+		_status.text = "The Android signer returned an empty APK."
+		return
+	JavaScriptBridge.download_buffer(apk, "OpenHeroes1-Android-with-data.apk", "application/vnd.android.package-archive")
+	_status.text = "Download started."
+
+func _download_macos(runtime: PackedByteArray, game_data: PackedByteArray) -> Error:
+	var stage := OS.get_temp_dir().path_join("openheroes1-macos-%d" % Time.get_ticks_usec())
+	var source := stage + ".zip"
+	var output := stage + "-with-data.zip"
+	var file := FileAccess.open(source, FileAccess.WRITE)
+	if file == null:
+		return FileAccess.get_open_error()
+	var stored := file.store_buffer(runtime)
+	file.close()
+	var result := MacPack.build(source, output, game_data) if stored else ERR_FILE_CANT_WRITE
+	DirAccess.remove_absolute(source)
+	if result == OK:
+		var bytes := FileAccess.get_file_as_bytes(output)
+		if bytes.is_empty():
+			result = ERR_FILE_CANT_READ
+		else:
+			JavaScriptBridge.download_buffer(bytes, "OpenHeroes1-macOS-with-data.zip")
+	if FileAccess.file_exists(output):
+		DirAccess.remove_absolute(output)
+	return result
+
+func _download_desktop(filename: String, runtime: PackedByteArray, game_data: PackedByteArray) -> Error:
 	var linux := filename == "OpenHeroes1-Linux.zip"
 	var executable_name := "OpenHeroes1.x86_64" if linux else "OpenHeroes1.exe"
 	var stage := OS.get_temp_dir().path_join("openheroes1-desktop-%d" % Time.get_ticks_usec())
@@ -274,7 +376,7 @@ func _download_desktop(filename: String, runtime: PackedByteArray) -> Error:
 	var result := reader.open(runtime_path) if stored else ERR_FILE_CANT_WRITE
 	var executable := PackedByteArray()
 	if result == OK:
-		var pack := EmbeddedPack.merge(reader.read_file("OpenHeroes1.pck"), FileAccess.get_file_as_bytes(PACK))
+		var pack := EmbeddedPack.merge(reader.read_file("OpenHeroes1.pck"), game_data)
 		executable = EmbeddedPack.append_to_executable(reader.read_file(executable_name), pack)
 		reader.close()
 	DirAccess.remove_absolute(runtime_path)
@@ -289,7 +391,7 @@ func _download_desktop(filename: String, runtime: PackedByteArray) -> Error:
 	var output := stage + "-with-data.zip"
 	result = zip.open(output)
 	if result == OK:
-		result = _zip_entry(zip, executable_name, executable, 0755)
+		result = _zip_entry(zip, executable_name, executable, 0x1ed) # 0755
 		var close_error := zip.close()
 		if result == OK:
 			result = close_error
@@ -302,7 +404,7 @@ func _download_desktop(filename: String, runtime: PackedByteArray) -> Error:
 	DirAccess.remove_absolute(output)
 	return result
 
-static func _zip_entry(zip: ZIPPacker, filename: String, data: PackedByteArray, permissions: int = 0644) -> Error:
+static func _zip_entry(zip: ZIPPacker, filename: String, data: PackedByteArray, permissions: int = 0x1a4) -> Error:
 	var error := zip.start_file(filename, permissions)
 	if error != OK:
 		return error
@@ -311,12 +413,15 @@ static func _zip_entry(zip: ZIPPacker, filename: String, data: PackedByteArray, 
 	return close_error if error == OK else error
 
 func _pick_files() -> void:
-	_picker.pick(_receive_files)
+	_picker.pick(_receive_files, _begin_read)
+
+func _on_read_started(_args: Array) -> void:
+	_set_busy(true)
+	_status.text = "Reading game files…"
 
 func _on_files(args: Array) -> void:
-	if _choose.disabled:
-		return
 	if args[1] != "":
+		_update_buttons()
 		_status.text = str(args[1])
 		return
 	var files: JavaScriptObject = args[0]
@@ -327,10 +432,12 @@ func _on_files(args: Array) -> void:
 		if name != name.get_file() or not (name == "heroes.agg" or name.get_extension() in ["map", "cmp"]):
 			continue
 		if inputs.has(name):
+			_update_buttons()
 			_status.text = "Choose only one copy of each game file."
 			return
 		inputs[name] = JavaScriptBridge.js_buffer_to_packed_byte_array(item.data)
 	if not inputs.has("heroes.agg") or inputs.size() < 2:
+		_update_buttons()
 		_status.text = "The folder needs HEROES.AGG and at least one .MAP or .CMP file."
 		return
 	_set_busy(true)
@@ -345,7 +452,8 @@ func _on_files(args: Array) -> void:
 func _open_game() -> void:
 	if not ProjectSettings.load_resource_pack(PACK) or not ResourceLoader.exists("res://assets/art/heroes.png"):
 		_status.text = "The saved game data could not be loaded. Select your files again."
-		_choose.disabled = false
+		_has_game_data = false
+		_set_busy(false)
 		return
 	get_node("/root/Game").setup_game_art()
 	get_tree().reload_current_scene()
