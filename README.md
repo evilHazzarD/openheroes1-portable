@@ -12,8 +12,12 @@ What this fork adds:
 - **Random map generator**: new maps from templates, with zones, guarded
   passages, towns, treasures and scenery learned from the original
   scenarios (see [Random maps](#random-maps)).
-- **Web converter**: packages your copy of the game in the browser, for
-  play in the browser or as a download for each platform.
+- **Touch controls**: drag to scroll the map, tap to select, and hold for
+  the right-click information, on phones, tablets and touchscreens.
+- **Web version**: play in the browser, or install it as a web app.
+- **Converter**: picks up your copy of the game in the browser and makes an
+  application for your platform (Windows, Linux, macOS, Android) with the
+  game data built in. Nothing is uploaded.
 
 A reimplementation of **Heroes of Might and Magic I** (1995) in **Godot 4.7**
 (4.7.2 tested).
