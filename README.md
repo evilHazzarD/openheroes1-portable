@@ -54,7 +54,9 @@ back. You can also use the arrow keys, and type digits on the seed line.
 scenario list; select one and press the cross (or the Delete key) to remove
 it. They are saved in the
 game's user data folder (`random_maps/`), and saved games that use them
-load like any other scenario. Random maps are not offered in network play.
+load like any other scenario. In network play the host's map, random or
+not, is sent to the other player when the game starts, so they do not need
+a copy.
 
 The generator works in these steps:
 

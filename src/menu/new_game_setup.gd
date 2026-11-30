@@ -39,12 +39,11 @@ func _ready() -> void:
 			# line: skip the setup screen and launch the default scenario.
 			autostart = true
 	_catalog = ScenarioCatalog.list_standard()
-	if not Game.setup.network:
-		# The player's generated maps, newest first, above the standard ones.
-		# A remote guest would not have the file, so not in network play.
-		var merged: Array[ScenarioInfo] = RandomMaps.list()
-		merged.append_array(_catalog)
-		_catalog = merged
+	# The player's generated maps, newest first, above the standard ones. (In
+	# network play the map travels to the guest with the first packet.)
+	var merged: Array[ScenarioInfo] = RandomMaps.list()
+	merged.append_array(_catalog)
+	_catalog = merged
 	var human_count := clampi(Game.setup.human_player_count, 1, 4)
 	_catalog = _catalog.filter(func(info: ScenarioInfo):
 		return info.supported_human_counts.is_empty() or info.supported_human_counts.has(human_count))
@@ -372,8 +371,7 @@ func _on_scenario_input(event: InputEvent) -> void:
 func _open_scenario_picker() -> void:
 	var picker := ScenarioPicker.new()
 	var entries: Array[ScenarioInfo] = []
-	if not Game.setup.network:
-		entries.append(RandomMaps.new_map_entry())
+	entries.append(RandomMaps.new_map_entry())
 	entries.append_array(_catalog)
 	picker.open(entries, _scenario.path if _scenario != null else "")
 	_content.add_child(picker)

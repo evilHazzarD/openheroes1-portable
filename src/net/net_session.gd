@@ -50,6 +50,14 @@ var _remote_id: int = 0
 ## the session ending, not the other player dropping.
 var _closing: bool = false
 var _status: PackedStringArray = PackedStringArray()
+## The scenario travels with the run: the guest may not have it (a random map,
+## or one from another copy of the game). The host's first packet carries the
+## file; every packet names the map by the host's path and by its SHA-256, and
+## each machine finds its own copy by that hash.
+const NET_MAP_DIR := "user://net_maps"
+var _wire_map_path: String = ""
+var _map_sent: bool = false
+var _sha_of: Dictionary = {}   # local path -> SHA-256 of the file
 
 func _process(_delta: float) -> void:
 	# poll() can emit peer_disconnected synchronously, which tears the peer down
@@ -119,6 +127,9 @@ func join_game(address: String, port: int = DEFAULT_PORT) -> String:
 
 func close() -> void:
 	_drop_link()
+	_wire_map_path = ""
+	_map_sent = false
+	_sha_of = {}
 	role = Role.NONE
 	local_side = -1
 	turn_side = -1
@@ -194,6 +205,7 @@ func send_state(next_turn_side: int, kind: int = NetProtocol.KIND_STATE,
 	if Game.state == null:
 		return "No game in progress"
 	var env := Game.build_envelope("REMOTE")
+	_attach_map(env)
 	# The envelope's active side is the ONE piece of turn ownership on the wire.
 	env["active_player_side"] = next_turn_side
 	if kind == NetProtocol.KIND_FINAL:
@@ -246,6 +258,12 @@ func _receive(frame: PackedByteArray) -> void:
 		push_warning("Dropped a remote state packet during our own turn")
 		return
 	var env: Dictionary = decoded["envelope"]
+	var map_error := _resolve_map(env)
+	if map_error != "":
+		last_error = "Error receiving data. (%s)" % map_error
+		push_warning(last_error)
+		_set_status([last_error])
+		return
 	var invalid := SaveGame.validate(env)
 	if invalid != "":
 		last_error = "Error receiving data. (%s)" % invalid
@@ -253,6 +271,58 @@ func _receive(frame: PackedByteArray) -> void:
 		_set_status([last_error])
 		return
 	apply_state(env, kind)
+
+## Name the map as the host does, with its hash; the host's first packet also
+## carries the whole file.
+func _attach_map(env: Dictionary) -> void:
+	var local := String(env.get("map_path", ""))
+	if local == "" or not FileAccess.file_exists(local):
+		return
+	if _wire_map_path == "":
+		_wire_map_path = local
+	env["map_path"] = _wire_map_path
+	env["map_sha256"] = _sha(local)
+	if role == Role.HOST and not _map_sent:
+		env["map_file"] = FileAccess.get_file_as_string(local)
+		_map_sent = true
+
+## Point a received run at this machine's copy of its map: the file named, if
+## it is the same, else the one kept from an earlier packet, else the one this
+## packet carries (saved under user://net_maps by its hash). Returns an error,
+## or "" when the map is in place.
+func _resolve_map(env: Dictionary) -> String:
+	var wire := String(env.get("map_path", ""))
+	var sha := String(env.get("map_sha256", ""))
+	var text: Variant = env.get("map_file", null)
+	env.erase("map_file")
+	if wire != "":
+		_wire_map_path = wire
+	if sha == "":
+		return ""  # (a sender that names its map by path alone)
+	if FileAccess.file_exists(wire) and _sha(wire) == sha:
+		return ""
+	var kept := NET_MAP_DIR.path_join(sha + ".json")
+	if not FileAccess.file_exists(kept):
+		if not (text is String):
+			return "This computer does not have the other player's map"
+		if (text as String).sha256_text() != sha:
+			return "The other player's map arrived damaged"
+		DirAccess.make_dir_recursive_absolute(NET_MAP_DIR)
+		var f := FileAccess.open(kept, FileAccess.WRITE)
+		if f == null:
+			return "Cannot save the other player's map"
+		f.store_string(text as String)
+		f.close()
+		_sha_of[kept] = sha
+	env["map_path"] = kept
+	if env.get("setup", null) is Dictionary:
+		(env["setup"] as Dictionary)["map_path"] = kept
+	return ""
+
+func _sha(path: String) -> String:
+	if not _sha_of.has(path):
+		_sha_of[path] = FileAccess.get_sha256(path)
+	return String(_sha_of[path])
 
 ## Apply a received run and re-point it at OUR side. Separated from _receive so
 ## tests can drive it without a peer.

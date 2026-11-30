@@ -23,7 +23,7 @@ const MAGIC := 0x484D
 const VERSION := 1
 ## Bump when data/ tables or the map converter change: two builds with
 ## different rules cannot share one run even on the same protocol version.
-const BUILD := "2026-11-07"
+const BUILD := "2026-11-30"
 const HEADER_SIZE := 8 + 10
 
 ## A turn handoff: "here is the run, it is now your move."
