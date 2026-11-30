@@ -66,7 +66,7 @@ static func menu_defs(state: State) -> Array:
 		{"action": "load_game", "dir": BTNMAIN, "base": 0, "disabled": false, "slot": 1, "key": KEY_L},
 		{"action": "high_scores", "dir": BTNMAIN, "base": 4, "disabled": false, "slot": 2, "key": KEY_H},
 		{"action": "credits", "dir": BTNMAIN, "base": 6, "disabled": false, "slot": 3, "key": KEY_C},
-		{"action": "quit", "dir": BTNMAIN, "base": 8, "disabled": OS.has_feature("web"), "slot": 4, "key": KEY_Q},
+		{"action": "quit", "dir": BTNMAIN, "base": 8, "disabled": false, "slot": 4, "key": KEY_Q},
 	]
 
 func _ready() -> void:
@@ -170,6 +170,18 @@ func _show_state(state: State) -> void:
 		_panel.add_child(btn)
 		_buttons.append(btn)
 
+## In the browser there is nothing to quit to: the page goes back to the
+## converter. Its game data is mounted only by Play in browser, so a reload
+## (with the saves written out first) opens the converter again.
+func _quit() -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.force_fs_sync()
+		# (the sync to the browser's storage finishes on its own time)
+		await get_tree().create_timer(0.5).timeout
+		JavaScriptBridge.eval("window.location.reload()")
+		return
+	get_tree().quit()
+
 func _on_action(action: String) -> void:
 	if _briefing_open:
 		return
@@ -177,7 +189,7 @@ func _on_action(action: String) -> void:
 		"new_game": _show_state(State.GAME_TYPE)
 		"high_scores": get_tree().change_scene_to_file("res://src/menu/high_scores.tscn")
 		"credits": get_tree().change_scene_to_file("res://src/menu/credits.tscn")
-		"quit": get_tree().quit()
+		"quit": _quit()
 		"standard":
 			Game.setup = NewGameSettings.new()
 			get_tree().change_scene_to_file("res://src/menu/new_game_setup.tscn")
