@@ -3,6 +3,18 @@
 > This project is a fork of [sonchau-dev/openheroes1](https://github.com/sonchau-dev/openheroes1).
 > Credit for the original project goes to its authors.
 
+What this fork adds:
+
+- **Android and iOS/iPadOS**: an ARM64 APK with the game data built in, and
+  an installable web app for iPhone and iPad (see the
+  [Android](docs/android.md) and [iOS](docs/ios.md) guides).
+- **Widescreen support** for modern wide displays.
+- **Random map generator**: new maps from templates, with zones, guarded
+  passages, towns, treasures and scenery learned from the original
+  scenarios (see [Random maps](#random-maps)).
+- **Web converter**: packages your copy of the game in the browser, for
+  play in the browser or as a download for each platform.
+
 A reimplementation of **Heroes of Might and Magic I** (1995) in **Godot 4.7**
 (4.7.2 tested).
 
