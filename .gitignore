@@ -27,3 +27,6 @@ __pycache__/
 
 # Build output
 /build/
+
+# Local app bundle built for testing
+/app/

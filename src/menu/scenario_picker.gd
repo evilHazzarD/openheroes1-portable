@@ -3,6 +3,8 @@ extends Control
 
 signal confirmed(info: ScenarioInfo)
 signal cancelled
+## A generated map deleted from the list (Delete on its row).
+signal removed(info: ScenarioInfo)
 
 const ART := UiKit.ART
 const BG := ART + "request.png"
@@ -36,6 +38,8 @@ const DESC_LABEL_SIZE := Vector2(250, 48)
 
 const OKAY_POS := Vector2(36, 280)
 const CANCEL_POS := Vector2(189, 280)
+const DELETE_POS := Vector2(148, 280)   # between OKAY and CANCEL
+const DELETE_W := 25
 const SCROLL_UP_POS := Vector2(278, 35)
 const SCROLL_DOWN_POS := Vector2(278, 233)
 const ELLIPSIS := "..."
@@ -48,6 +52,8 @@ var _rows: Array[Button] = []
 var _scroll_up_btn: IcnButton = null
 var _scroll_down_btn: IcnButton = null
 var _thumb: TextureRect = null
+var _delete_btn: TextureButton = null
+var _confirming := false
 var _selected_name: Label
 var _size_value: Label
 var _difficulty_value: Label
@@ -154,6 +160,10 @@ func _ready() -> void:
 	cancel.pressed.connect(func(_a): _on_action("cancel"))
 	_panel.add_child(cancel)
 
+	_delete_btn = _make_delete_button()
+	_delete_btn.position = DELETE_POS
+	_panel.add_child(_delete_btn)
+
 	_refresh()
 
 func _style_row_button(b: Button) -> void:
@@ -187,6 +197,9 @@ static func _wrap_text_to_width(font: Font, text: String, max_width: float, max_
 	return "\n".join(lines)
 
 func _refresh() -> void:
+	if _delete_btn != null:
+		_delete_btn.visible = not scenarios.is_empty() and _is_generated(
+			scenarios[clampi(selected_index, 0, scenarios.size() - 1)])
 	if scenarios.is_empty() or _rows.is_empty():
 		return
 	selected_index = clampi(selected_index, 0, scenarios.size() - 1)
@@ -245,6 +258,8 @@ func _scroll(delta: int) -> void:
 	_refresh()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _confirming:
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_UP:
@@ -268,6 +283,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_ENTER, KEY_KP_ENTER:
 				_on_action("okay")
 				get_viewport().set_input_as_handled()
+			KEY_DELETE:
+				_remove_selected()
+				get_viewport().set_input_as_handled()
 			KEY_ESCAPE:
 				_on_action("cancel")
 				get_viewport().set_input_as_handled()
@@ -278,6 +296,82 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			_scroll(1)
 			get_viewport().set_input_as_handled()
+
+static func _is_generated(info: ScenarioInfo) -> bool:
+	return info != null and info.path.begins_with(RandomMaps.DIR + "/")
+
+
+## A delete plate in the OKAY/CANCEL style (the original has no such button):
+## the OKAY plate's plain ends closed up to a square, a cross on it in the
+## dark gold of the engraved ones.
+func _make_delete_button() -> TextureButton:
+	var b := TextureButton.new()
+	b.texture_normal = _plate(1)
+	b.texture_pressed = _plate(2)
+	b.focus_mode = Control.FOCUS_NONE
+	b.tooltip_text = "Delete this random map"
+	b.custom_minimum_size = Vector2(DELETE_W, 25)
+	b.size = Vector2(DELETE_W, 25)
+	var cross := Control.new()
+	cross.size = Vector2(DELETE_W - 3, 23)   # off the plate's right shadow
+	cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cross.draw.connect(func() -> void:
+		var c := cross.size / 2.0
+		for off: Vector2 in [Vector2(1, 1), Vector2.ZERO]:
+			var col := Color8(255, 236, 140, 160) if off != Vector2.ZERO else Color8(92, 52, 0)
+			cross.draw_line(c + off + Vector2(-5, -5), c + off + Vector2(5, 5), col, 2.0)
+			cross.draw_line(c + off + Vector2(5, -5), c + off + Vector2(-5, 5), col, 2.0))
+	b.add_child(cross)
+	b.button_down.connect(func() -> void: cross.position = Vector2(-1, 1))
+	b.button_up.connect(func() -> void: cross.position = Vector2.ZERO)
+	b.pressed.connect(_remove_selected)
+	return b
+
+
+func _plate(frame: int) -> Texture2D:
+	var tex := load(REQ_ICN + "%04d.png" % frame) as Texture2D
+	if tex == null:
+		return null
+	var src := tex.get_image()
+	src.decompress()
+	var out := Image.create(DELETE_W, src.get_height(), false, src.get_format())
+	const END := 12
+	var w := src.get_width()
+	out.blit_rect(src, Rect2i(0, 0, END, src.get_height()), Vector2i.ZERO)
+	for x in range(END, DELETE_W - END):
+		out.blit_rect(src, Rect2i(END + 1, 0, 1, src.get_height()), Vector2i(x, 0))
+	out.blit_rect(src, Rect2i(w - END, 0, END, src.get_height()), Vector2i(DELETE_W - END, 0))
+	return ImageTexture.create_from_image(out)
+
+
+## Deletes the selected generated map's file, once the player says yes.
+## Only random maps can go.
+func _remove_selected() -> void:
+	if scenarios.is_empty() or _confirming:
+		return
+	var info := scenarios[selected_index]
+	if not _is_generated(info):
+		return
+	_confirming = true
+	var box := MessageBox.present(self, "Delete the random map \"%s\"?" % info.name,
+		MessageBox.YES_NO, [], false)
+	box.chosen.connect(func(idx: int) -> void:
+		_confirming = false
+		if idx == 0:
+			_delete(info))
+
+
+func _delete(info: ScenarioInfo) -> void:
+	if not RandomMaps.remove(info.path):
+		return
+	var i := scenarios.find(info)
+	if i < 0:
+		return
+	scenarios.remove_at(i)
+	selected_index = mini(selected_index, scenarios.size() - 1)
+	removed.emit(info)
+	_refresh()
+
 
 func _on_action(action: String) -> void:
 	if action == "okay" and not scenarios.is_empty():

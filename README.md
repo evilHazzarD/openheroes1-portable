@@ -44,6 +44,96 @@ build. On touchscreens, drag the adventure map with one finger to scroll, tap
 to select, or hold still for right-click information. **Install web app** is
 available over HTTPS or localhost in browsers that support installation.
 
+## Random maps
+
+New Game → click the scenario name → **Random Map...** (the first line of the
+list) opens the generator. Click a line to change it and right-click to go
+back. You can also use the arrow keys, and type digits on the seed line.
+
+- **Template**: the layout of zones and the guarded ways between them.
+  Choose Classic (a ring of starts around treasure zones) or one of 16 more
+  (duel, ring, star, labyrinth, treasury...).
+- **Players**: 2 to 4.
+- **Size**: Small 36×36, Medium 54×54 or Large 72×72.
+- **Water**: none, lakes (a few in each zone with room for them, never
+  cutting it in two), a coast with lakes, or sea. Sea maps are about 45%
+  water, as the standard scenarios are: each player starts on a land of
+  their own, with no passage to another player's land, and most of the other
+  zones are islands; all of them are reached by boat;
+  towns on the shore with room for a shipyard, and buoys, whirlpools,
+  shipwrecks and lighthouses.
+- **Monsters**: weak, normal or strong guards.
+- **Seed**: the map's number. The same settings and seed make the same map.
+
+**OKAY** makes the map and selects it. Generated maps sit at the top of the
+scenario list; select one and press the cross (or the Delete key) to remove
+it. They are saved in the
+game's user data folder (`random_maps/`), and saved games that use them
+load like any other scenario. Random maps are not offered in network play.
+
+The generator follows the one in
+[ReHoMM4](https://github.com/evilHazzarD/ReHoMM4), itself a port of Tihomir
+Ivanov's
+[homm4-random-map-generator](https://github.com/tishonator/homm4-random-map-generator).
+Its steps:
+
+1. Lay zones out from the template.
+2. Wall the zones off.
+3. Join them with passages, each with a guard.
+4. Place the towns, then mines, dwellings and treasures by each zone's riches.
+5. Route paths to everything and guard the valuables.
+6. Close the walls with scenery.
+7. Check that every town is reachable and that no start zone can be left
+   without a fight.
+
+A map that fails a check is made again from another seed. A large map takes
+about five seconds.
+
+**Terrain.** Terrains are mixed as the original scenarios mix them: mostly
+grass, with dirt patches and one to three other terrains per map. One zone's
+ground spills over the wall into its neighbour's, so terrains meet on open
+ground, not under the scenery. The border tiles are picked from those the
+scenarios use for each shape. Shapes those tiles cannot draw are smoothed
+away.
+
+**Scenery.** The generator learns from the scenarios which scenery tiles
+stand next to which. It then draws the walls between zones, and blobs of
+range and grove inside the zones, tile by tile with wave function collapse.
+So mountains and forests join into ranges, and every seam is one a scenario
+has. The learned tiles include a range's walkable edges: the foot of a
+mountain, the trunks along a forest's edge, the crowns above. So a range is
+ringed by them as in the scenarios. Scenery covers about half the land, as it
+does in the scenarios. About a third of the land is scenery you can walk over,
+and about a sixth is blocked by it. A wall stays closed: a tile you could
+walk over in the scenarios is opened only where that joins no zone to
+another. Every blocked cell shows scenery, so there are no invisible walls.
+
+Each stretch of wall is one range, mountains or forest, in each terrain's
+share from the scenarios. On desert and lava, trees grow only within the
+ranges. The same piece is not repeated in rows. No mountain piece stands
+alone, and the same whole hill or grove comes at most four times per map.
+Where a stretch cannot be drawn, whole masses lifted off the scenarios fill
+in. Sawmills get a forest beside them and ore mines a range. Open ground left
+bare (by a town, most often) now and then gets a rock, a bush or a lone tree,
+or flowers and stones by the ways.
+
+Objects come at the standard scenarios' density, type by type, counted from
+the converted maps. That includes windmills, watermills, oases, genie lamps,
+stone liths and signposts. Most mines have monsters at their entrance: weak ones
+at wood and ore mines (some of which, in the weaker zones, stand unguarded as
+a third of the scenarios' mines do), stronger ones at the rare resources, and
+the strongest at gold. Guard strength follows the scenarios' mix: mostly
+weak and middling, few of the strongest. Small maps get a step weaker
+strongest guards and a little less in each zone, as their zones are small. All scenery (mountains, trees, decals, dwelling buildings) and the
+tile neighbourhoods are learned from the scenarios converted from your own
+copy of the game. Nothing of the original is carried in the project.
+
+Templates use ReHoMM4's text format; `data/rmg/templates.json` holds the
+shipped ones. Put your own `.txt` templates in `random_maps/templates/` in the
+user data folder. HOMM1 has four players at most, so variants for more are
+skipped. To test the generator over every template:
+`godot --headless --path . --script tools/rmg_smoke.gd`.
+
 ## Host the converter or run it locally
 
 To publish it, set **Settings → Pages → Source** to **GitHub Actions** and run

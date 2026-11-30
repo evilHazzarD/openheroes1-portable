@@ -39,6 +39,12 @@ func _ready() -> void:
 			# line: skip the setup screen and launch the default scenario.
 			autostart = true
 	_catalog = ScenarioCatalog.list_standard()
+	if not Game.setup.network:
+		# The player's generated maps, newest first, above the standard ones.
+		# A remote guest would not have the file, so not in network play.
+		var merged: Array[ScenarioInfo] = RandomMaps.list()
+		merged.append_array(_catalog)
+		_catalog = merged
 	var human_count := clampi(Game.setup.human_player_count, 1, 4)
 	_catalog = _catalog.filter(func(info: ScenarioInfo):
 		return info.supported_human_counts.is_empty() or info.supported_human_counts.has(human_count))
@@ -365,19 +371,48 @@ func _on_scenario_input(event: InputEvent) -> void:
 
 func _open_scenario_picker() -> void:
 	var picker := ScenarioPicker.new()
-	picker.open(_catalog, _scenario.path if _scenario != null else "")
+	var entries: Array[ScenarioInfo] = []
+	if not Game.setup.network:
+		entries.append(RandomMaps.new_map_entry())
+	entries.append_array(_catalog)
+	picker.open(entries, _scenario.path if _scenario != null else "")
 	_content.add_child(picker)
 	picker.confirmed.connect(func(info: ScenarioInfo):
-		_scenario = info
-		var normalized := _current_settings().normalize(info)
-		_color = normalized.player_color
-		_opponent_settings = normalized.opponent_levels.duplicate()
-		_human_difficulties = normalized.human_difficulties.duplicate()
-		_scenario_label.text = info.name
-		_update_color_gem()
-		for i in 3:
-			_update_opponent_box(i)
-		_update_rating())
+		if RandomMaps.is_new_map(info):
+			_open_random_map_panel()
+		else:
+			_select_scenario(info))
+	picker.removed.connect(func(info: ScenarioInfo):
+		_catalog.erase(info)
+		if _scenario == info:
+			_select_scenario(_catalog[0] if not _catalog.is_empty() else null))
+
+## The random map generator's settings; the map it makes becomes the scenario.
+func _open_random_map_panel() -> void:
+	var panel := RandomMapPanel.new()
+	var humans := clampi(Game.setup.human_player_count, 1, 4)
+	panel.min_players = maxi(2, humans)
+	panel.open({"players": maxi(int(panel.setup.players), panel.min_players)})
+	_content.add_child(panel)
+	panel.created.connect(func(info: ScenarioInfo):
+		_catalog.insert(0, info)
+		_select_scenario(info))
+	panel.cancelled.connect(_open_scenario_picker)
+
+func _select_scenario(info: ScenarioInfo) -> void:
+	_scenario = info
+	if info == null:
+		_scenario_label.text = "No compatible scenario"
+		return
+	var normalized := _current_settings().normalize(info)
+	_color = normalized.player_color
+	_opponent_settings = normalized.opponent_levels.duplicate()
+	_human_difficulties = normalized.human_difficulties.duplicate()
+	_scenario_label.text = info.name
+	_update_color_gem()
+	for i in 3:
+		_update_opponent_box(i)
+	_update_rating()
 
 ## Deferred so the scenario list and every widget exist first.
 func _autostart() -> void:
