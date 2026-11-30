@@ -124,8 +124,9 @@ func open(map: MapData, player: PlayerState, total_obelisks: int,
 	backdrop.color = Color.BLACK
 	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_input_blocker.add_child(backdrop)
-	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# Keep the frame around the map area visible, as View World does.
+	# Keep the frame around the map area visible, as View World does: only the
+	# right edge follows the screen (a wide one), the bottom stays at the
+	# frame's inner edge.
 	backdrop.anchor_right = 1.0
 	backdrop.offset_left = MAP_RECT.position.x
 	backdrop.offset_right = MAP_RECT.end.x - 640.0
