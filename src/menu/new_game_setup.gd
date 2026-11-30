@@ -390,7 +390,8 @@ func _open_random_map_panel() -> void:
 	var panel := RandomMapPanel.new()
 	var humans := clampi(Game.setup.human_player_count, 1, 4)
 	panel.min_players = maxi(2, humans)
-	panel.open({"players": maxi(int(panel.setup.players), panel.min_players)})
+	if int(panel.setup.players) != RandomMapPanel.RANDOM:
+		panel.open({"players": maxi(int(panel.setup.players), panel.min_players)})
 	_content.add_child(panel)
 	panel.created.connect(func(info: ScenarioInfo):
 		_catalog.insert(0, info)

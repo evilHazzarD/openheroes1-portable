@@ -5,6 +5,8 @@ extends Control
 ## panel art: one row per setting, clicked (or Left/Right) to change it,
 ## right-clicked to go back. OKAY makes the map and hands it back as a
 ## scenario; the seed row takes typed digits, a click draws a new seed.
+## Every setting but the seed can be Random: the seed then picks it, so the
+## same settings make the same map.
 
 signal created(info: ScenarioInfo)
 signal cancelled
@@ -23,8 +25,14 @@ const LIST_W := ScenarioPicker.LIST_W
 const ROW_H := 30.0
 const ROWS := ["template", "players", "size", "water", "monsters", "seed"]
 const SIZES := [36, 54, 72]
+## A setting left to the seed.
+const RANDOM := -1
+const RANDOM_TEMPLATE := "Random"
+## Tries, each with other random picks, before a map with Random settings
+## gives up (a template may not fit the size it drew).
+const RANDOM_TRIES := 8
 
-var setup: Dictionary = RandomMaps.default_setup()
+var setup: Dictionary = _all_random(RandomMaps.default_setup())
 ## The fewest players the map may have: the hot-seat humans, two at least.
 var min_players: int = 2
 var selected_row: int = 0
@@ -37,6 +45,7 @@ var _size_value: Label
 var _difficulty_value: Label
 var _description: Label
 var _busy := false
+var _thread: Thread = null
 var _seed_typed := false
 var _message := ""
 
@@ -127,15 +136,42 @@ func open(initial: Dictionary) -> void:
 func _normalize() -> void:
 	if _templates.is_empty():
 		return
-	if not SIZES.has(int(setup.size)):
+	if int(setup.size) != RANDOM and not SIZES.has(int(setup.size)):
 		setup.size = 72
-	setup.players = maxi(int(setup.players), min_players)
+	if int(setup.players) != RANDOM:
+		setup.players = maxi(int(setup.players), min_players)
+	if _random_template():
+		return
 	var t := _template()
 	if String(t.name) != String(setup.template) or int(t.max_players) < min_players:
 		setup.template = RmgTemplate.CLASSIC
 		t = _template()
-	setup.players = clampi(int(setup.players), maxi(int(t.min_players), min_players),
-		maxi(int(t.max_players), min_players))
+	if int(setup.players) != RANDOM:
+		setup.players = clampi(int(setup.players), maxi(int(t.min_players), min_players),
+			maxi(int(t.max_players), min_players))
+
+
+static func _all_random(base: Dictionary) -> Dictionary:
+	for k in ["players", "size", "water", "monsters"]:
+		base[k] = RANDOM
+	base.template = RANDOM_TEMPLATE
+	return base
+
+
+func _random_template() -> bool:
+	return String(setup.template) == RANDOM_TEMPLATE
+
+
+## The players a template takes here: [lo, hi].
+func _player_range(t: Dictionary) -> Array[int]:
+	var lo := maxi(int(t.get("min_players", 2)), min_players)
+	return [lo, maxi(int(t.get("max_players", RmgTemplate.MAX_PLAYERS)), lo)]
+
+
+## `current`'s neighbour `step` along `values` (the first if it is not there).
+static func _cycle(values: Array, current: Variant, step: int) -> Variant:
+	var i := values.find(current)
+	return values[0] if i < 0 else values[posmod(i + step, values.size())]
 
 
 func _template_index() -> int:
@@ -150,8 +186,9 @@ func _template() -> Dictionary:
 
 
 func _fits(t: Dictionary, players: int) -> bool:
-	return players >= int(t.min_players) and players <= int(t.max_players) \
-		and int(t.max_players) >= min_players
+	if int(t.max_players) < min_players:
+		return false
+	return players == RANDOM or (players >= int(t.min_players) and players <= int(t.max_players))
 
 
 func _change(row: int, step: int) -> void:
@@ -159,23 +196,21 @@ func _change(row: int, step: int) -> void:
 		return
 	match ROWS[row]:
 		"template":
-			var i := _template_index()
-			for k in _templates.size():
-				i = posmod(i + step, _templates.size())
-				if _fits(_templates[i], int(setup.players)):
-					break
-			setup.template = String(_templates[i].name)
+			var names: Array = [RANDOM_TEMPLATE]
+			for t in _templates:
+				if _fits(t, int(setup.players)):
+					names.append(String(t.name))
+			setup.template = _cycle(names, String(setup.template), step)
 		"players":
-			var t := _template()
-			var lo := maxi(int(t.get("min_players", 2)), min_players)
-			var hi := maxi(int(t.get("max_players", 4)), lo)
-			setup.players = lo + posmod(int(setup.players) - lo + step, hi - lo + 1)
+			var r := _player_range({} if _random_template() else _template())
+			setup.players = _cycle([RANDOM] + range(r[0], r[1] + 1), int(setup.players), step)
 		"size":
-			setup.size = SIZES[posmod(SIZES.find(int(setup.size)) + step, SIZES.size())]
+			setup.size = _cycle([RANDOM] + SIZES, int(setup.size), step)
 		"water":
-			setup.water = posmod(int(setup.water) + step, RandomMaps.WATER_NAMES.size())
+			setup.water = _cycle([RANDOM] + range(RandomMaps.WATER_NAMES.size()), int(setup.water), step)
 		"monsters":
-			setup.monsters = posmod(int(setup.monsters) + step, 3)
+			setup.monsters = _cycle([RANDOM] + range(RandomMaps.MONSTER_NAMES.size()),
+				int(setup.monsters), step)
 		"seed":
 			setup.seed = randi_range(1, 99999)
 			_seed_typed = false
@@ -195,7 +230,10 @@ func _show(text: String) -> void:
 
 
 func _row_text(row: int) -> String:
-	match ROWS[row]:
+	var key: String = ROWS[row]
+	if key != "seed" and key != "template" and int(setup[key]) == RANDOM:
+		return "%s: Random" % key.capitalize()
+	match key:
 		"template":
 			return "Template: %s" % String(setup.template)
 		"players":
@@ -217,9 +255,13 @@ func _refresh() -> void:
 		_rows[i].text = _row_text(i)
 		SaveLoadDialog.color_row(_rows[i], i == selected_row)
 	_title_value.text = RandomMaps.title(setup)
-	_size_value.text = String(RandomMaps.SIZE_NAMES.get(int(setup.size), "?"))
-	_difficulty_value.text = ["Easy", "Normal", "Hard"][clampi(int(setup.monsters), 0, 2)]
-	if _message == "":
+	_size_value.text = "Random" if int(setup.size) == RANDOM \
+		else String(RandomMaps.SIZE_NAMES.get(int(setup.size), "?"))
+	_difficulty_value.text = "Random" if int(setup.monsters) == RANDOM \
+		else ["Easy", "Normal", "Hard"][clampi(int(setup.monsters), 0, 2)]
+	if _message == "" and _random_template():
+		_show("Any template, picked by the seed. Click a line to change it, right-click to go back.")
+	elif _message == "":
 		var t := _template()
 		var players := "%d-%d players" % [int(t.get("min_players", 2)), int(t.get("max_players", 4))]
 		if int(t.get("min_players", 2)) == int(t.get("max_players", 4)):
@@ -242,23 +284,84 @@ func _create() -> void:
 	if _busy:
 		return
 	_busy = true
-	_set_description("Making the map...")
+	_set_description("Making the map")
 	# Let the text show before the work (a few seconds on a slow device).
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var s := setup.duplicate()
-	s.template_text = String(_template().get("text", ""))
-	var result := RandomMaps.create(s)
+	var result: Dictionary
+	_thread = Thread.new()
+	if OS.has_feature("web") or _thread.start(_make.bind(s)) != OK:
+		# (no threads in the browser build: the dots stand still)
+		_set_description("Making the map...")
+		await get_tree().process_frame
+		_thread = null
+		result = _make(s)
+	else:
+		# The dots count up while the generator works on its own thread.
+		while _thread.is_alive():
+			_set_description("Making the map" + ".".repeat(1 + Time.get_ticks_msec() / 400 % 3))
+			await get_tree().process_frame
+		result = _thread.wait_to_finish()
+		_thread = null
 	_busy = false
 	if not result.ok:
 		var why := String(result.error)
-		if why.contains("no room") or why.contains("cannot be reached"):
+		if _random_template() or int(setup.size) == RANDOM:
+			why = "No map came out of these settings. Try another seed."
+		elif why.contains("no room") or why.contains("cannot be reached"):
 			why = "The %s template does not fit this map size. Try a larger map or fewer players." \
 				% String(setup.template)
 		_set_description(why)
 		return
 	created.emit(result.info)
 	queue_free()
+
+
+## Makes the map, first drawing the Random settings from the seed; a draw
+## that cannot be made is drawn again. (On the generator's thread.)
+func _make(s: Dictionary) -> Dictionary:
+	var result: Dictionary = {}
+	var drawn := String(s.template) == RANDOM_TEMPLATE
+	for k in ["players", "size", "water", "monsters"]:
+		drawn = drawn or int(s[k]) == RANDOM
+	for attempt in (RANDOM_TRIES if drawn else 1):
+		result = RandomMaps.create(_resolve(s, attempt))
+		if result.ok:
+			break
+	return result
+
+
+## `s` with each Random setting drawn from its seed (and the try number).
+func _resolve(s: Dictionary, attempt: int) -> Dictionary:
+	var out := s.duplicate()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([int(s.seed), attempt])
+	var t: Dictionary = {}
+	if String(s.template) == RANDOM_TEMPLATE:
+		var fits := _templates.filter(func(c: Dictionary) -> bool: return _fits(c, int(s.players)))
+		t = fits[rng.randi_range(0, fits.size() - 1)] if not fits.is_empty() else _templates[0]
+		out.template = String(t.name)
+	else:
+		for c in _templates:
+			if String(c.name) == String(s.template):
+				t = c
+	out.template_text = String(t.get("text", ""))
+	if int(s.players) == RANDOM:
+		var r := _player_range(t)
+		out.players = rng.randi_range(r[0], r[1])
+	if int(s.size) == RANDOM:
+		out.size = SIZES[rng.randi_range(0, SIZES.size() - 1)]
+	if int(s.water) == RANDOM:
+		out.water = rng.randi_range(0, RandomMaps.WATER_NAMES.size() - 1)
+	if int(s.monsters) == RANDOM:
+		out.monsters = rng.randi_range(0, RandomMaps.MONSTER_NAMES.size() - 1)
+	return out
+
+
+func _exit_tree() -> void:
+	if _thread != null and _thread.is_started():
+		_thread.wait_to_finish()
 
 
 func _cancel() -> void:
