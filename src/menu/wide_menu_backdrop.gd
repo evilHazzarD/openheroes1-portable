@@ -1,6 +1,7 @@
 extends Control
 
-const LEFT_ART := "res://resources/menu/heroes_coastal_left.png"
+## A JPEG file exported as it is (importer "keep"), so it is read here.
+const LEFT_ART := "res://resources/menu/heroes_coastal_left.jpg"
 
 static var _composed_left: ImageTexture
 
@@ -10,7 +11,11 @@ var _bg_center: TextureRect
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
-	_bg_left = UiKit.texture_rect(LEFT_ART)
+	_bg_left = TextureRect.new()
+	_bg_left.mouse_filter = MOUSE_FILTER_IGNORE
+	var art := Image.new()
+	if art.load_jpg_from_buffer(FileAccess.get_file_as_bytes(LEFT_ART)) == OK:
+		_bg_left.texture = ImageTexture.create_from_image(art)
 	_bg_left.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_bg_left.size = _bg_left.texture.get_size()
 	add_child(_bg_left)

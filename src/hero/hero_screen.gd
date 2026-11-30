@@ -108,6 +108,8 @@ func _enter_tree() -> void:
 		get_tree().node_added.connect(_lift_preview_dialog)
 
 func _ready() -> void:
+	# (on a wide screen the walls either side are SharpScaler's)
+	add_to_group(&"hero_wings")
 	_font_big = UiKit.font_big()
 	_font_small = UiKit.font_small()
 	if _preview:

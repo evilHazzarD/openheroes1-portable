@@ -30,3 +30,8 @@ __pycache__/
 
 # Local app bundle built for testing
 /app/
+
+# Side art shipped as JPEG files, kept as they are by the exporter
+!/resources/town/*.jpg.import
+!/resources/hero/*.jpg.import
+!/resources/menu/*.jpg.import

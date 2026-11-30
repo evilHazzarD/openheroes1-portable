@@ -174,6 +174,8 @@ func _ready() -> void:
 	if shots != null:
 		shots.prepare(self)
 	_faction = _player.town.faction
+	# On a wide screen the town's own walls stand either side (SharpScaler.WINGS).
+	add_to_group(StringName("town_wings_" + _faction))
 	Game.music.play(MusicPlayer.town_track(_faction))
 	_town = BuildingCatalog.town_data(_faction)
 	_town_name = _player.town.town_name if _player.town.town_name != "" \

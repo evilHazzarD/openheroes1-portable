@@ -34,6 +34,8 @@ var _anim_timer: float = 0.0
 var _minimon_spec: Dictionary = {}
 
 func _ready() -> void:
+	# (on a wide screen the hero screen's walls stand either side: SharpScaler)
+	add_to_group(&"hero_wings")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	_campaign = Game.high_scores_mode != &"standard"
 	var shots = DevFlags.tool("res://src/tools/shots/menu_shots.gd")

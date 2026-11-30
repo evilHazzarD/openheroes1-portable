@@ -4,6 +4,8 @@ extends Control
 ## credits.png full-screen; any click or ESC returns to the main menu.
 
 func _ready() -> void:
+	# (on a wide screen the hero screen's walls stand either side: SharpScaler)
+	add_to_group(&"hero_wings")
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var bg := UiKit.texture_rect(UiKit.ART + "credits.png")
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
