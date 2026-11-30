@@ -159,6 +159,8 @@ your own copy or the 1995 demo, and running the game:
 - [Ubuntu](docs/linux.md)
 - [Steam Deck](docs/steamdeck.md)
 - [macOS](docs/mac.md)
+- [Android](docs/android.md)
+- [iOS and iPadOS](docs/ios.md)
 
 After setting up the original assets locally, use `tools/build_macos.sh`
 or `tools/build_android.sh` for builds with the data embedded. The
