@@ -19,6 +19,8 @@ What this fork adds:
   application for your platform (Windows, Linux, macOS, Android) with the
   game data built in. Nothing is uploaded.
 
+**[Open the web converter](https://evilhazzard.github.io/openheroes1-portable/)**
+
 A reimplementation of **Heroes of Might and Magic I** (1995) in **Godot 4.7**
 (4.7.2 tested).
 
