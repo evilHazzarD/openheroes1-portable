@@ -11,39 +11,6 @@ A reimplementation of **Heroes of Might and Magic I** (1995) in **Godot 4.7**
 Playable modes: Standard scenarios, the four original campaigns, local 2 to 4
 player hot seat, and two-player network play over IP.
 
-## Play or generate a build
-
-[Open the web converter](https://evilhazzard.github.io/openheroes1-portable/).
-The converter packages your copy of HoMM1 entirely in your
-browser, without uploading your files or requiring you to install Godot.
-
-1. Click **Choose HOMM1 folder** and select your installed or unpacked copy of
-   HoMM1. The converter finds `HEROES.AGG` and the `.MAP` and `.CMP` files.
-2. Wait for the converter to prepare the game data. Standard maps enable
-   scenarios, and campaign files enable campaigns.
-3. Click **Play in browser** or pick a platform to generate a download.
-
-| Platform | What you get | How to run it |
-| --- | --- | --- |
-| Windows (x86-64) | One EXE with the game data built in | Run the EXE. |
-| Linux (x86-64) | ZIP with a single executable and built-in game data | Extract the ZIP and run the executable. |
-| macOS | ZIP containing the ad-hoc signed app with built-in game data | Extract the ZIP and open the app. |
-| Android (ARM64) | APK with built-in game data, signed with a key generated and stored in your browser | Install the APK. Use the same browser profile for updates to keep the same signing key. |
-| iOS and iPadOS | Installable web app | In Safari, choose **Share → Add to Home Screen**. |
-
-Generated downloads contain data from your copy of the game. Keep them for
-personal use.
-
-The browser stores the imported data and saves on that site. **Remove local
-game data** clears the imported data while keeping saves. Browser saves do
-not transfer automatically between the local preview, GitHub Pages, or
-native builds.
-
-Browser play supports local hot seat. Direct IP multiplayer requires a native
-build. On touchscreens, drag the adventure map with one finger to scroll, tap
-to select, or hold still for right-click information. **Install web app** is
-available over HTTPS or localhost in browsers that support installation.
-
 ## Random maps
 
 New Game → click the scenario name → **Random Map...** (the first line of the
@@ -71,11 +38,7 @@ it. They are saved in the
 game's user data folder (`random_maps/`), and saved games that use them
 load like any other scenario. Random maps are not offered in network play.
 
-The generator follows the one in
-[ReHoMM4](https://github.com/evilHazzarD/ReHoMM4), itself a port of Tihomir
-Ivanov's
-[homm4-random-map-generator](https://github.com/tishonator/homm4-random-map-generator).
-Its steps:
+The generator works in these steps:
 
 1. Lay zones out from the template.
 2. Wall the zones off.
@@ -128,11 +91,44 @@ strongest guards and a little less in each zone, as their zones are small. All s
 tile neighbourhoods are learned from the scenarios converted from your own
 copy of the game. Nothing of the original is carried in the project.
 
-Templates use ReHoMM4's text format; `data/rmg/templates.json` holds the
+Templates are plain text files; `data/rmg/templates.json` holds the
 shipped ones. Put your own `.txt` templates in `random_maps/templates/` in the
 user data folder. HOMM1 has four players at most, so variants for more are
 skipped. To test the generator over every template:
 `godot --headless --path . --script tools/rmg_smoke.gd`.
+
+## Play or generate a build
+
+[Open the web converter](https://evilhazzard.github.io/openheroes1-portable/).
+The converter packages your copy of HoMM1 entirely in your
+browser, without uploading your files or requiring you to install Godot.
+
+1. Click **Choose HOMM1 folder** and select your installed or unpacked copy of
+   HoMM1. The converter finds `HEROES.AGG` and the `.MAP` and `.CMP` files.
+2. Wait for the converter to prepare the game data. Standard maps enable
+   scenarios, and campaign files enable campaigns.
+3. Click **Play in browser** or pick a platform to generate a download.
+
+| Platform | What you get | How to run it |
+| --- | --- | --- |
+| Windows (x86-64) | One EXE with the game data built in | Run the EXE. |
+| Linux (x86-64) | ZIP with a single executable and built-in game data | Extract the ZIP and run the executable. |
+| macOS | ZIP containing the ad-hoc signed app with built-in game data | Extract the ZIP and open the app. |
+| Android (ARM64) | APK with built-in game data, signed with a key generated and stored in your browser | Install the APK. Use the same browser profile for updates to keep the same signing key. |
+| iOS and iPadOS | Installable web app | In Safari, choose **Share → Add to Home Screen**. |
+
+Generated downloads contain data from your copy of the game. Keep them for
+personal use.
+
+The browser stores the imported data and saves on that site. **Remove local
+game data** clears the imported data while keeping saves. Browser saves do
+not transfer automatically between the local preview, GitHub Pages, or
+native builds.
+
+Browser play supports local hot seat. Direct IP multiplayer requires a native
+build. On touchscreens, drag the adventure map with one finger to scroll, tap
+to select, or hold still for right-click information. **Install web app** is
+available over HTTPS or localhost in browsers that support installation.
 
 ## Host the converter or run it locally
 
