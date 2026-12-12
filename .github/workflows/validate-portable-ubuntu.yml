@@ -1,0 +1,95 @@
+name: Validate portable exports on Ubuntu
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/validate-portable-ubuntu.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portable-ubuntu-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # Validate same-repository draft changes without running for public fork PRs.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GODOT_VERSION: 4.7.2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android export dependencies
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK is not configured}}"
+          "$sdk_root/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk_root" \
+            'platform-tools' 'platforms;android-35' 'build-tools;35.0.1'
+          echo "ANDROID_HOME=$sdk_root" >> "$GITHUB_ENV"
+
+      - name: Install Godot and export templates
+        run: |
+          set -euo pipefail
+          release="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
+          archive="Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          template_dir="${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$template_dir"
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/godot.zip" "$release/$archive.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/templates.tpz" \
+            "$release/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -j "$RUNNER_TEMP/templates.tpz" templates/web_nothreads_release.zip \
+            templates/macos.zip templates/android_debug.apk templates/android_release.apk \
+            templates/linux_release.x86_64 templates/windows_release_x86_64.exe -d "$template_dir"
+          echo "GODOT=$RUNNER_TEMP/$archive" >> "$GITHUB_ENV"
+
+      - name: Export browser converter and native downloads
+        run: |
+          set -euo pipefail
+          "$GODOT" --headless --path . --import
+          tools/build_web.sh
+          tools/build_native_downloads.sh
+
+      - name: Verify the artifact and its existing download paths
+        run: |
+          set -euo pipefail
+          cd build/homm1-web
+          for file in index.html index.js index.wasm index.pck android-signer/apksig.wasm; do
+            test -s "$file"
+          done
+          for platform in macOS Linux Windows; do
+            unzip -tq "native/OpenHeroes1-$platform.zip"
+          done
+          "$ANDROID_HOME/build-tools/35.0.1/apksigner" verify native/OpenHeroes1-Android.apk
+          python3 - <<'PY'
+          from zipfile import ZipFile
+
+          with ZipFile("native/OpenHeroes1-macOS.zip") as archive:
+              executables = [
+                  entry for entry in archive.infolist()
+                  if ".app/Contents/MacOS/" in entry.filename and not entry.is_dir()
+              ]
+              if not any((entry.external_attr >> 16) & 0o111 for entry in executables):
+                  raise SystemExit("macOS ZIP is missing an executable app binary")
+          PY
+
+      - name: Upload build-only preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: openheroes1-portable-ubuntu-preview
+          path: build/homm1-web
+          if-no-files-found: error
+          retention-days: 3
