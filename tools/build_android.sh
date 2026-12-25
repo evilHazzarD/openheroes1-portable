@@ -59,7 +59,7 @@ GODOT="${GODOT:-$GODOT_DEFAULT}"
 [ -x "$GODOT" ] || die "Godot not found at '$GODOT'. Set \$GODOT."
 
 # "4.8.stable.official.<hash>" -> templates live in "4.8.stable".
-VERSION="$("$GODOT" --version | awk -F. '{print $1"."$2"."$3"."$4}')"
+VERSION="$("$GODOT" --version | sed -E 's/^([0-9.]+\.[a-z]+[0-9]*).*/\1/')"
 MINOR="$(echo "$VERSION" | cut -d. -f1-2)"
 TEMPLATES="$GODOT_DATA/export_templates/$VERSION"
 SETTINGS="$GODOT_CONFIG/editor_settings-$MINOR.tres"
