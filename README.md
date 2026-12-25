@@ -21,8 +21,8 @@ What this fork adds:
 
 **[Open the web converter](https://evilhazzard.github.io/openheroes1-portable/)**
 
-A reimplementation of **Heroes of Might and Magic I** (1995) in **Godot 4.7**
-(4.7.2 tested).
+A reimplementation of **Heroes of Might and Magic I** (1995) in **Godot 4.8**
+(4.8 tested).
 
 ![The adventure map at the start of the Knight campaign's first scenario, Gateway](docs/screenshot.png)
 

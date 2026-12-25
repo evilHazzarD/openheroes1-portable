@@ -5,15 +5,15 @@ Sections 1 to 4 get you playing. Section 5 is only for packaging the game as a L
 On a Steam Deck, follow the [Steam Deck guide](steamdeck.md) instead.
 
 > [!NOTE]
-> This guide has only been tested with Godot 4.7.2.
+> This guide has only been tested with Godot 4.8.
 > If you use a different version, or keep the project in a different location or under a different name (`~/Documents/HOMM1`, for example), change the file names and paths in the guide to match.
 
 ---
 
-## 1. Get Godot 4.7.2
+## 1. Get Godot 4.8
 
-1. Open <https://godotengine.org/download/archive/4.7.2-stable/> and download **`Godot_v4.7.2-stable_linux.x86_64.zip`**. Take the Standard version, not the .NET / C# one.
-2. Right-click the zip in **Files** (the file manager) and extract it. You get one file, `Godot_v4.7.2-stable_linux.x86_64`.
+1. Open <https://godotengine.org/download/archive/4.8-stable/> and download **`Godot_v4.8-stable_linux.x86_64.zip`**. Take the Standard version, not the .NET / C# one.
+2. Right-click the zip in **Files** (the file manager) and extract it. You get one file, `Godot_v4.8-stable_linux.x86_64`.
 3. In your Home folder, make a folder named `Applications`. Move the file into it and rename it to `godot`.
 4. Open a terminal and run this, so the file is allowed to run:
    ```bash
@@ -195,4 +195,4 @@ To install it on your phone, do **one** of these:
     ```
 
 - **Error: `No export template found at the expected path`**
-  - The export templates must match your Godot version (`4.7.2.stable`) exactly. See [Section 5.1](#51-export-templates).
+  - The export templates must match your Godot version (`4.8.stable`) exactly. See [Section 5.1](#51-export-templates).

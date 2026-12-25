@@ -3,14 +3,14 @@
 Sections 1 to 4 get you playing. Section 5 is only for packaging the game as an `.app`, an Android `.apk` or an iOS app.
 
 > [!NOTE]
-> This guide has only been tested with Godot 4.7.2.
+> This guide has only been tested with Godot 4.8.
 > If you use a different version, or keep the project in a different location or under a different name (`~/Documents/HOMM1`, for example), change the file names and paths in the guide to match.
 
 ---
 
-## 1. Get Godot 4.7.2
+## 1. Get Godot 4.8
 
-1. Open <https://godotengine.org/download/archive/4.7.2-stable/> and download **`Godot_v4.7.2-stable_macos.universal.zip`**. Take the Standard version, not the .NET / C# one. It runs on both Apple Silicon and Intel Macs.
+1. Open <https://godotengine.org/download/archive/4.8-stable/> and download **`Godot_v4.8-stable_macos.universal.zip`**. Take the Standard version, not the .NET / C# one. It runs on both Apple Silicon and Intel Macs.
 2. Double-click the zip in **Finder** to extract `Godot.app`.
 3. Drag `Godot.app` into your **Applications** folder. The commands and build scripts in this guide expect it there.
 
@@ -190,4 +190,4 @@ You need **Xcode** from the Mac App Store and an Apple ID. A free Apple ID is en
   - The assets were not built yet. Follow [Section 3](#3-set-up-the-game-assets-required).
 
 - **Error: `No export template found at the expected path`**
-  - The export templates must match your Godot version (`4.7.2.stable`) exactly. See [Section 5.1](#51-export-templates).
+  - The export templates must match your Godot version (`4.8.stable`) exactly. See [Section 5.1](#51-export-templates).

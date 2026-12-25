@@ -213,7 +213,7 @@ func send_state(next_turn_side: int, kind: int = NetProtocol.KIND_STATE,
 	var frame := NetProtocol.encode(env, kind)
 	# Address the peer explicitly. TARGET_PEER_BROADCAST is silently dropped by
 	# ENetMultiplayerPeer when it is driven as a raw PacketPeer rather than
-	# through a MultiplayerAPI (verified on Godot 4.7.1: put_packet returns OK
+	# through a MultiplayerAPI (verified on Godot 4.7.x: put_packet returns OK
 	# and nothing arrives).
 	_peer.set_target_peer(_remote_id)
 	var err := _peer.put_packet(frame)

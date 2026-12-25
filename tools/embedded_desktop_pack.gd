@@ -4,7 +4,7 @@ const MAGIC := 0x43504447 # GDPC
 const HEADER_SIZE := 104
 const ENTRY_METADATA_SIZE := 36
 
-## Merge the asset-free Godot 4.7 pack and the generated data pack. Both are
+## Merge the asset-free Godot 4.8 pack and the generated data pack. Both are
 ## unencrypted PCK v4 files. File hashes and directory names are copied intact.
 static func merge(base: PackedByteArray, data: PackedByteArray) -> PackedByteArray:
 	var first := _read_pack(base)

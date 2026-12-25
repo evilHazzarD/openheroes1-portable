@@ -11,17 +11,17 @@ config_version=5
 [application]
 
 config/name="HoMM1"
+run/main_scene="res://src/menu/main_menu.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="godot/app_userdata/HOMM1 Godot"
-config/custom_user_dir_name.macos="Godot/app_userdata/HOMM1 Godot"
-config/custom_user_dir_name.windows="Godot/app_userdata/HOMM1 Godot"
-run/main_scene="res://src/menu/main_menu.tscn"
 config/quit_on_go_back=false
-config/features=PackedStringArray("4.7", "Forward Plus")
-config/icon="res://icon.png"
+config/features=PackedStringArray("4.8", "Forward Plus")
+boot_splash/bg_color=Color(0, 0, 0, 1)
 boot_splash/show_image=false
 boot_splash/image="res://boot_blank.svg"
-boot_splash/bg_color=Color(0, 0, 0, 1)
+config/icon="res://icon.png"
+config/custom_user_dir_name.macos="Godot/app_userdata/HOMM1 Godot"
+config/custom_user_dir_name.windows="Godot/app_userdata/HOMM1 Godot"
 
 [autoload]
 
@@ -52,6 +52,5 @@ pointing/emulate_mouse_from_touch.mobile=false
 
 textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method.mobile="gl_compatibility"
-renderer/rendering_method.web="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0, 0, 0, 1)

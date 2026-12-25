@@ -58,7 +58,7 @@ esac
 GODOT="${GODOT:-$GODOT_DEFAULT}"
 [ -x "$GODOT" ] || die "Godot not found at '$GODOT'. Set \$GODOT."
 
-# "4.7.2.stable.official.ed1daf0bf" -> templates live in "4.7.2.stable".
+# "4.8.stable.official.<hash>" -> templates live in "4.8.stable".
 VERSION="$("$GODOT" --version | awk -F. '{print $1"."$2"."$3"."$4}')"
 MINOR="$(echo "$VERSION" | cut -d. -f1-2)"
 TEMPLATES="$GODOT_DATA/export_templates/$VERSION"

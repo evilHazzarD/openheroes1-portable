@@ -3,20 +3,20 @@
 Sections 1 to 4 get you playing. Section 5 is only for packaging the game as an `.exe` or `.apk`.
 
 > [!NOTE]
-> This guide was written with Godot 4.7.2.
+> This guide was written with Godot 4.8.
 > If you rename the project name and location (`C:\Documents\HOMM1`, for example), change the names and paths in the guide to match.
 
 ---
 
-## 1. Get Godot 4.7.2
+## 1. Get Godot 4.8
 
-1. Open <https://godotengine.org/download/archive/4.7.2-stable/> and download **`Godot_v4.7.2-stable_win64.exe.zip`**. Take the Standard version, not the .NET / C# one.
+1. Open <https://godotengine.org/download/archive/4.8-stable/> and download **`Godot_v4.8-stable_win64.exe.zip`**. Take the Standard version, not the .NET / C# one.
 2. Right-click the zip, choose **Extract All...**, and extract it somewhere easy to find, such as `C:\Godot\`.
 
 Godot has no installer. The zip holds two files. Keep them in the same folder and **do not rename them**:
 
-- `Godot_v4.7.2-stable_win64.exe` opens Godot in its own window.
-- `Godot_v4.7.2-stable_win64_console.exe` is the one for commands typed in PowerShell.
+- `Godot_v4.8-stable_win64.exe` opens Godot in its own window.
+- `Godot_v4.8-stable_win64_console.exe` is the one for commands typed in PowerShell.
 
 If Windows Defender SmartScreen appears when you open Godot, click **More info**, then **Run anyway**.
 
@@ -76,14 +76,14 @@ openheroes1-main/
 ### Step 2: Run the setup
 
 1. Open the project folder in **File Explorer**. Click in the address bar at the top, type `powershell`, and press <kbd>Enter</kbd>. A PowerShell window opens in the project folder.
-2. In PowerShell, type `&` and a space. Then drag `Godot_v4.7.2-stable_win64_console.exe` from its folder into the PowerShell window. Windows types its full path for you.
+2. In PowerShell, type `&` and a space. Then drag `Godot_v4.8-stable_win64_console.exe` from its folder into the PowerShell window. Windows types its full path for you.
 3. Right after that path, type the rest of the command:
    ```
     --headless --path . --script tools/setup.gd
    ```
    The whole line looks like this:
    ```
-   PS C:\Users\<YourUsername>\Downloads\openheroes1-main\openheroes1-main> & "C:\Godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . --script tools/setup.gd
+   PS C:\Users\<YourUsername>\Downloads\openheroes1-main\openheroes1-main> & "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script tools/setup.gd
    ```
    The part before `>` is the folder PowerShell is in. It must be the project folder.
 4. Press <kbd>Enter</kbd> and wait a few minutes.
@@ -93,7 +93,7 @@ Red errors in the first lines are normal on the first run. When it prints `Setup
 With the demo, add `-- --with-music --with-video` (either or both) to the end of that line to also convert its music and cinematics:
 
 ```
-& "C:\Godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path . --script tools/setup.gd -- --with-music --with-video
+& "C:\Godot\Godot_v4.8-stable_win64_console.exe" --headless --path . --script tools/setup.gd -- --with-music --with-video
 ```
 
 ---
@@ -103,9 +103,9 @@ With the demo, add `-- --with-music --with-video` (either or both) to the end of
 ### From PowerShell
 
 1. Open PowerShell in the project folder, as in [Step 2](#step-2-run-the-setup).
-2. Tell PowerShell where Godot is. Type `Set-Alias godot` and a space, drag `Godot_v4.7.2-stable_win64_console.exe` into the window, and press <kbd>Enter</kbd>. The line looks like this:
+2. Tell PowerShell where Godot is. Type `Set-Alias godot` and a space, drag `Godot_v4.8-stable_win64_console.exe` into the window, and press <kbd>Enter</kbd>. The line looks like this:
    ```
-   PS C:\Users\<YourUsername>\Downloads\openheroes1-main\openheroes1-main> Set-Alias godot "C:\Godot\Godot_v4.7.2-stable_win64_console.exe"
+   PS C:\Users\<YourUsername>\Downloads\openheroes1-main\openheroes1-main> Set-Alias godot "C:\Godot\Godot_v4.8-stable_win64_console.exe"
    ```
    From now on, `godot` runs Godot in this window. A new PowerShell window needs this line again.
 3. Run:
@@ -117,7 +117,7 @@ The game opens on the main menu at its original 640×480, scaled to fit your scr
 
 ### From the Godot window
 
-1. Double-click `Godot_v4.7.2-stable_win64.exe`.
+1. Double-click `Godot_v4.8-stable_win64.exe`.
 2. In the **Project Manager**, click **Import**, select `project.godot` in the project folder, and click **Import & Edit**.
 3. Press <kbd>F5</kbd> (or click the **Play** button in the top-right corner).
 
@@ -185,7 +185,7 @@ To install it on your phone, do **one** of these:
 ## 6. Troubleshooting
 
 - **PowerShell returns to the prompt at once and Godot's output appears after it**
-  - Use `Godot_v4.7.2-stable_win64_console.exe` instead of `Godot_v4.7.2-stable_win64.exe`, and make sure neither file was renamed.
+  - Use `Godot_v4.8-stable_win64_console.exe` instead of `Godot_v4.8-stable_win64.exe`, and make sure neither file was renamed.
 
 - **`godot` is not recognized**
   - The alias lasts only for the PowerShell window it was typed in. Run the `Set-Alias` line from [Section 4](#4-play) again.
@@ -197,4 +197,4 @@ To install it on your phone, do **one** of these:
   - The assets were not built yet. Follow [Section 3](#3-set-up-the-game-assets-required).
 
 - **Error: `No export template found at the expected path`**
-  - The export templates must match your Godot version (`4.7.2.stable`) exactly. See [Section 5.1](#51-export-templates).
+  - The export templates must match your Godot version (`4.8.stable`) exactly. See [Section 5.1](#51-export-templates).

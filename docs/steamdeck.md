@@ -3,19 +3,19 @@
 Sections 1 to 4 get you playing in Desktop Mode. Section 5 adds the game to Gaming Mode.
 
 > [!NOTE]
-> This guide has only been tested with Godot 4.7.2.
+> This guide has only been tested with Godot 4.8.
 > If you use a different version, or keep the project in a different location or under a different name (`~/Documents/HOMM1`, for example), change the file names and paths in the guide to match.
 
 ---
 
-## 1. Get Godot 4.7.2
+## 1. Get Godot 4.8
 
 Everything in this guide happens in **Desktop Mode**. Press the **Steam** button, choose **Power**, then **Switch to Desktop**.
 
 To type, press **Steam** + **X** to show the on-screen keyboard. A USB or Bluetooth keyboard and mouse make these steps easier.
 
-1. Open a web browser, go to <https://godotengine.org/download/archive/4.7.2-stable/> and download **`Godot_v4.7.2-stable_linux.x86_64.zip`**. Take the Standard version, not the .NET / C# one.
-2. In **Dolphin** (the file manager), right-click the zip and choose **Extract** → **Extract archive here**. You get one file, `Godot_v4.7.2-stable_linux.x86_64`.
+1. Open a web browser, go to <https://godotengine.org/download/archive/4.8-stable/> and download **`Godot_v4.8-stable_linux.x86_64.zip`**. Take the Standard version, not the .NET / C# one.
+2. In **Dolphin** (the file manager), right-click the zip and choose **Extract** → **Extract archive here**. You get one file, `Godot_v4.8-stable_linux.x86_64`.
 3. In your Home folder, make a folder named `Applications`. Move the file into it and rename it to `godot`.
 4. Open **Konsole** (the terminal) and run this, so the file is allowed to run:
    ```bash
